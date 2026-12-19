@@ -1,0 +1,220 @@
+import type { AuthSession, Booking, BookingCode, DocumentUpload } from "@/types";
+import { ApiError } from "../errors";
+import type { TripItApi } from "../types";
+import { mockAccount, mockBookings, MOCK_ROOM_SCENARIOS } from "./data/bookings";
+import { mockEstimateRules } from "./data/estimate-rules";
+import { mockSite } from "./data/site";
+import { MOCK_SCHOOL_CODES, mockTrips, toSummary } from "./data/trips";
+
+/**
+ * In-memory mock of the TripIt API. Same interface as the HTTP client.
+ *
+ * Handy mock inputs:
+ *  - School code RIVERSIDE27 unlocks the school-only Fayoum trip.
+ *  - Sign in: any email/phone + any 8+ char password. Password "wrongpass" → wrong-password error.
+ *  - Sign up with taken@example.com → "account exists" error.
+ *  - Booking with ID number 30905140100000 on Fayoum → duplicate_student (WEB-51).
+ *  - Payment ids: pay_paid, pay_failed, anything else → pending.
+ *  - Guardian tokens: demo-token (valid), signed-token (already signed), others → not found.
+ */
+
+const MOCK_LATENCY_MS = 250;
+
+function delay<T>(value: T): Promise<T> {
+  const copy = structuredClone(value);
+  return new Promise((resolve) => setTimeout(() => resolve(copy), MOCK_LATENCY_MS));
+}
+
+function fail(status: number, code: string, message: string, fields?: Record<string, string>): Promise<never> {
+  return new Promise((_, reject) =>
+    setTimeout(() => reject(new ApiError(status, { code, message, fields })), MOCK_LATENCY_MS),
+  );
+}
+
+const notFound = () => fail(404, "not_found", "We couldn't find that page.");
+
+function findBooking(idOrCode: string): Booking | undefined {
+  return mockBookings.find((b) => b.id === idOrCode || b.code === idOrCode);
+}
+
+function session(): AuthSession {
+  return { token: "mock-token", account: mockAccount };
+}
+
+export const mockApi: TripItApi = {
+  site: {
+    get: () => delay(mockSite),
+  },
+
+  trips: {
+    list: (params) => {
+      const school = params?.school?.toUpperCase();
+      const unlocked = school ? MOCK_SCHOOL_CODES[school]?.schoolId : undefined;
+      const visible = mockTrips.filter(
+        (t) => t.visibility === "public" || (unlocked && t.school?.id === unlocked),
+      );
+      return delay(visible.map(toSummary));
+    },
+    get: (slug) => {
+      const trip = mockTrips.find((t) => t.slug === slug);
+      return trip ? delay(trip) : notFound();
+    },
+    resolveCode: (code) => {
+      const match = MOCK_SCHOOL_CODES[code.trim().toUpperCase()];
+      return match
+        ? delay(match)
+        : fail(404, "invalid_code", "That school code didn't work. Check it and try again.", {
+            code: "Check this code.",
+          });
+    },
+  },
+
+  auth: {
+    signUp: (input) =>
+      input.email.toLowerCase() === "taken@example.com"
+        ? fail(409, "account_exists", "An account with this email already exists. Sign in instead.", {
+            email: "Already registered.",
+          })
+        : delay({ token: "mock-token", account: { ...mockAccount, ...input, id: "acc-new", emailConfirmed: false } }),
+    signIn: (input) =>
+      input.password === "wrongpass"
+        ? fail(401, "wrong_password", "Wrong password. Try again or reset it.", {
+            password: "Wrong password.",
+          })
+        : delay(session()),
+    signOut: () => delay(undefined),
+    forgotPassword: () => delay(undefined),
+    resetPassword: (input) =>
+      input.code === "000000"
+        ? fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." })
+        : delay(undefined),
+  },
+
+  me: {
+    get: () => delay(mockAccount),
+    trips: () => delay(mockBookings),
+    trip: (id) => {
+      const booking = findBooking(id);
+      return booking ? delay(booking) : notFound();
+    },
+    cancelRequest: (id) => (findBooking(id) ? delay(undefined) : notFound()),
+  },
+
+  bookings: {
+    create: (input) => {
+      const trip = mockTrips.find((t) => t.slug === input.tripSlug);
+      if (!trip) return notFound();
+      if (trip.bookingState === "sold_out") return fail(409, "sold_out", "This trip is sold out.");
+      if (trip.bookingState === "closed") return fail(409, "booking_closed", "Booking for this trip is closed.");
+      const existingIds = mockBookings
+        .filter((b) => b.tripSlug === trip.slug && b.status !== "cancelled" && b.status !== "expired")
+        .flatMap((b) => b.travellers.map((t) => t.idNumber));
+      const duplicate = input.travellers.find((t) => existingIds.includes(t.idNumber));
+      if (duplicate) {
+        return fail(
+          409,
+          "duplicate_student",
+          "This traveller is already booked on this trip. Don't pay again.",
+          { idNumber: "Already booked on this trip." },
+        );
+      }
+      const number = 10421 + mockBookings.length;
+      const code: BookingCode = `TP-${number}`;
+      const booking: Booking = {
+        ...mockBookings[2],
+        id: `bkg-${number}`,
+        number,
+        code,
+        tripId: trip.id,
+        tripSlug: trip.slug,
+        tripName: trip.name,
+        status: "held",
+        paymentOption: input.paymentOption,
+        planId: input.planId,
+        travellers: input.travellers.map((t, i) => ({ ...t, id: `trv-new-${i}` })),
+        room: trip.roomWithFriend.enabled ? MOCK_ROOM_SCENARIOS.not_open : null,
+        boardingCode: `tripit:board:${code}`,
+      };
+      return delay(booking);
+    },
+    byCode: (code) => {
+      const booking = findBooking(code);
+      return booking ? delay(booking) : notFound();
+    },
+    signSlip: (id) => {
+      const booking = findBooking(id);
+      return booking ? delay(booking) : notFound();
+    },
+    review: (id) => {
+      const booking = findBooking(id);
+      if (!booking) return notFound();
+      const next = booking.installments.find((i) => i.status !== "paid");
+      return delay({
+        bookingId: booking.id,
+        dueNow: next ? next.amount + next.lateFee : 0,
+        total: booking.totals.total,
+        discount: booking.totals.discount,
+        lines: booking.installments.map((i) => ({ label: i.label, amount: i.amount })),
+      });
+    },
+    pay: (id) =>
+      findBooking(id)
+        ? delay({ paymentId: "pay_pending", redirectUrl: "/pay/pending?payment=pay_pending" })
+        : notFound(),
+    uploadDocument: (id, input) => {
+      const booking = findBooking(id);
+      if (!booking) return notFound();
+      const doc: DocumentUpload = {
+        id: `doc-${Date.now()}`,
+        bookingId: booking.id,
+        travellerId: input.travellerId,
+        type: input.type,
+        status: "submitted",
+        deadline: booking.documents[0]?.deadline ?? null,
+        front: null,
+        back: null,
+        rejection: null,
+        submittedAt: new Date().toISOString(),
+      };
+      return delay(doc);
+    },
+    roomPick: (id, input) => {
+      const booking = findBooking(id);
+      if (!booking?.room) return notFound();
+      const friend = booking.room.candidates.find((c) => c.travellerId === input.friendTravellerId);
+      if (!friend) return fail(400, "invalid", "Pick a friend booked on the same trip.");
+      return delay({ ...MOCK_ROOM_SCENARIOS.pending, pickedFriend: friend });
+    },
+  },
+
+  payments: {
+    status: (paymentId) => {
+      if (paymentId === "pay_paid") return delay({ status: "paid" as const, bookingCode: "TP-10421" as const });
+      if (paymentId === "pay_failed") return delay({ status: "failed" as const, bookingCode: null });
+      return delay({ status: "pending" as const, bookingCode: null });
+    },
+  },
+
+  sign: {
+    get: (token) => {
+      if (token === "demo-token" || token === "signed-token") {
+        return delay({
+          token,
+          tripName: "Ras Sudr Seniors",
+          travellerName: "Nour Ahmed Hassan",
+          askIdLast4: true,
+          alreadySigned: token === "signed-token",
+        });
+      }
+      return notFound();
+    },
+  },
+
+  plan: {
+    estimateRules: () => delay(mockEstimateRules),
+    submit: () => delay({ requestId: `req-${Date.now()}` }),
+  },
+};
+
+export { MOCK_DOCUMENT_SCENARIOS, MOCK_ROOM_SCENARIOS } from "./data/bookings";
+export { MOCK_SCHOOL_CODES } from "./data/trips";

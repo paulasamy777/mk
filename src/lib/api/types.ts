@@ -1,0 +1,102 @@
+import type {
+  Account,
+  AuthSession,
+  Booking,
+  BookingCode,
+  DocumentSide,
+  DocumentUpload,
+  EstimateRule,
+  IdType,
+  PaySettle,
+  PayResponse,
+  PaymentOption,
+  PaymentStatus,
+  PlanRequestInput,
+  RoomMatch,
+  SignInInput,
+  SignUpInput,
+  SiteContent,
+  Traveller,
+  Trip,
+  TripSummary,
+} from "@/types";
+
+/** POST /bookings body (WEB-50..55). */
+export interface CreateBookingInput {
+  tripSlug: string;
+  travellers: Array<Omit<Traveller, "id">>;
+  addonIds: string[];
+  paymentOption: PaymentOption;
+  planId: string | null;
+  schoolCode: string | null;
+}
+
+export interface BookingReview {
+  bookingId: string;
+  dueNow: number;
+  total: number;
+  discount: number;
+  lines: Array<{ label: string; amount: number }>;
+}
+
+export interface SignSession {
+  token: string;
+  tripName: string;
+  travellerName: string;
+  askIdLast4: boolean;
+  alreadySigned: boolean;
+}
+
+/**
+ * The single typed client for the TripIt public API (SRS 7.2).
+ * Both the HTTP client and the mock implement this, so UI code never knows which one it talks to.
+ */
+export interface TripItApi {
+  site: {
+    get(): Promise<SiteContent>;
+  };
+  trips: {
+    list(params?: { school?: string }): Promise<TripSummary[]>;
+    get(slug: string): Promise<Trip>;
+    resolveCode(code: string): Promise<{ slug: string; schoolId: string; schoolName: string }>;
+  };
+  auth: {
+    signUp(input: SignUpInput): Promise<AuthSession>;
+    signIn(input: SignInInput): Promise<AuthSession>;
+    signOut(): Promise<void>;
+    forgotPassword(input: { email: string }): Promise<void>;
+    resetPassword(input: { email: string; code: string; password: string }): Promise<void>;
+  };
+  me: {
+    get(): Promise<Account>;
+    trips(): Promise<Booking[]>;
+    trip(id: string): Promise<Booking>;
+    cancelRequest(id: string, input: { reason: string }): Promise<void>;
+  };
+  bookings: {
+    create(input: CreateBookingInput): Promise<Booking>;
+    byCode(code: BookingCode): Promise<Booking>;
+    signSlip(
+      id: string,
+      input: { fullName: string; guardian: { name: string; whatsapp: string } | null },
+    ): Promise<Booking>;
+    review(id: string): Promise<BookingReview>;
+    pay(id: string, input: { settle: PaySettle; idempotencyKey: string }): Promise<PayResponse>;
+    uploadDocument(
+      id: string,
+      input: { travellerId: string; type: IdType; side: DocumentSide; file: File | Blob },
+    ): Promise<DocumentUpload>;
+    roomPick(id: string, input: { travellerId: string; friendTravellerId: string }): Promise<RoomMatch>;
+  };
+  payments: {
+    status(paymentId: string): Promise<{ status: PaymentStatus; bookingCode: BookingCode | null }>;
+  };
+  sign: {
+    get(token: string): Promise<SignSession>;
+  };
+  plan: {
+    /** Confirm the final path with the backend lead (rules live in Dashboard → Settings). */
+    estimateRules(): Promise<EstimateRule[]>;
+    submit(input: PlanRequestInput): Promise<{ requestId: string }>;
+  };
+}
