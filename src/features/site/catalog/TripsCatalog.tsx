@@ -26,9 +26,11 @@ import { TripCard, TripCardSkeleton } from "./TripCard";
 interface TripsCatalogProps {
   /** `?school=CODE` from the URL, so a school link opens the catalog already unlocked (WEB-25). */
   initialSchoolCode: string | null;
+  /** `?destination=<id>` from a home destination tile. */
+  initialDestination?: string | null;
 }
 
-export function TripsCatalog({ initialSchoolCode }: TripsCatalogProps) {
+export function TripsCatalog({ initialSchoolCode, initialDestination = null }: TripsCatalogProps) {
   const router = useRouter();
   const pathname = usePathname();
   const normalizedInitial = initialSchoolCode?.trim().toUpperCase() || null;
@@ -39,7 +41,7 @@ export function TripsCatalog({ initialSchoolCode }: TripsCatalogProps) {
     setPrevInitial(normalizedInitial);
     setSchoolCode(normalizedInitial);
   }
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<Filters>({ ...DEFAULT_FILTERS, destination: initialDestination });
 
   // WEB-22: a code is checked with POST /trips/resolve-code before any school trip is shown.
   const resolved = useQuery({

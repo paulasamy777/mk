@@ -34,8 +34,8 @@ export function SchoolsProof({ schools }: { schools: SchoolRef[] }) {
 
         {schools.length > 0 ? (
           <div className="min-w-0">
-            <p className="font-display text-6xl font-bold sm:text-7xl">{schools.length}</p>
-            <p className="mt-1 text-lg font-semibold">partner schools</p>
+            {/* The total lives in the stats row; this list is the schools GET /site names. */}
+            <p className="text-lg font-semibold">Some of our partner schools</p>
             <ul className="mt-6 flex flex-wrap gap-2.5">
               {visible.map((school) => (
                 <li

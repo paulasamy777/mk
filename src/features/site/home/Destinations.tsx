@@ -14,6 +14,8 @@ import { SectionHeading } from "./SectionHeading";
 export function Destinations({ destinations, trips }: { destinations: Destination[]; trips: TripSummary[] | null }) {
   if (destinations.length === 0) return null;
   const fromPrices = new Map(groupByDestination(trips ?? []).map((g) => [g.destination.id, g.fromPrice]));
+  // When GET /trips failed we don't know the dates, so say nothing rather than "New dates soon".
+  const tripsKnown = trips !== null;
 
   return (
     <section id="destinations" aria-labelledby="destinations-title" className="scroll-mt-24 bg-surface-1 py-16 sm:py-24">
@@ -33,7 +35,7 @@ export function Destinations({ destinations, trips }: { destinations: Destinatio
             return (
               <li key={destination.id} className={cn("min-w-0", index % 2 === 1 && "lg:translate-y-14")}>
                 <Link
-                  href="/trips#destinations"
+                  href={`/trips?destination=${encodeURIComponent(destination.id)}`}
                   className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-card bg-surface-2 p-4 sm:aspect-[9/16] sm:p-6 lg:aspect-[8/15]"
                 >
                   {destination.image.src ? (
@@ -51,9 +53,11 @@ export function Destinations({ destinations, trips }: { destinations: Destinatio
                   <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 to-transparent" />
                   <span className="relative min-w-0">
                     <span className="block font-display text-xl font-bold break-words xs:text-2xl sm:text-4xl">{destination.name}</span>
-                    <span className="mt-2 block text-sm font-semibold text-yellow sm:text-base">
-                      {from !== undefined ? `From ${formatEgpFromPiastres(from)}` : "New dates soon"}
-                    </span>
+                    {from !== undefined || tripsKnown ? (
+                      <span className="mt-2 block text-sm font-semibold text-yellow sm:text-base">
+                        {from !== undefined ? `From ${formatEgpFromPiastres(from)}` : "New dates soon"}
+                      </span>
+                    ) : null}
                   </span>
                 </Link>
               </li>
