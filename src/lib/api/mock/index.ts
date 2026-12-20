@@ -123,6 +123,8 @@ export const mockApi: TripItApi = {
       if (trip.bookingState === "closed") return fail(409, "booking_closed", "Booking for this trip is closed.");
       const existingIds = mockBookings
         .filter((b) => b.tripSlug === trip.slug && b.status !== "cancelled" && b.status !== "expired")
+        // A hold that has run out no longer keeps the traveller's place (WEB-57).
+        .filter((b) => !(b.status === "held" && b.holdExpiresAt !== null && Date.parse(b.holdExpiresAt) <= Date.now()))
         .flatMap((b) => b.travellers.map((t) => t.idNumber));
       const duplicate = input.travellers.find((t) => existingIds.includes(t.idNumber));
       if (duplicate) {
@@ -146,10 +148,17 @@ export const mockApi: TripItApi = {
     signSlip: (id, input) => {
       const booking = findBooking(id);
       if (!booking) return notFound();
-      const toLocal = (phone: string) => phone.replace(/^\+20/, "0");
+      const toLocal = (phone: string) => phone.replace(/[\s\-().]/g, "").replace(/^\+20/, "0");
       if (input.guardian && toLocal(input.guardian.whatsapp) === toLocal(mockAccount.phone)) {
         return fail(400, "invalid", "Check the highlighted fields and try again.", {
           "guardian.whatsapp": "Use a different number from your account's.",
+        });
+      }
+      // WEB-54: a trip that needs a guardian can't be signed by the booker alone.
+      if (mockTrips.find((t) => t.slug === booking.tripSlug)?.requireGuardian && !input.guardian) {
+        return fail(400, "invalid", "Check the highlighted fields and try again.", {
+          "guardian.name": "Enter the guardian's full name.",
+          "guardian.whatsapp": "Enter the guardian's WhatsApp number.",
         });
       }
       return delay(signMockSlip(booking, input));
