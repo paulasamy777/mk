@@ -1,26 +1,19 @@
 import type { Metadata } from "next";
-import { RouteStub } from "@/components/layout/RouteStub";
 import { RequireAuth } from "@/features/family/auth/RequireAuth";
+import { BoardingPass } from "@/features/family/pass/BoardingPass";
 
 // Owner: Dev B. WEB-60, WEB-61
+export const metadata: Metadata = { title: "Boarding pass" };
+
 interface Props {
   params: Promise<{ code: string }>;
 }
 
-export const metadata: Metadata = { title: "Booking confirmed" };
-
-export default async function BookingconfirmedPage({ params }: Props) {
+export default async function BookingPage({ params }: Props) {
   const { code } = await params;
   return (
     <RequireAuth>
-      <RouteStub
-        title="Booking confirmed"
-        owner="Dev B"
-        route="/booking/[code]"
-        srs="WEB-60, WEB-61"
-        designs={["12-Confirmation-Boarding-Pass.jpg"]}
-        params={{ code }}
-      />
+      <BoardingPass code={decodeURIComponent(code).toUpperCase()} />
     </RequireAuth>
   );
 }

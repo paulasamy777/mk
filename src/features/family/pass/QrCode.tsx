@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { cn } from "@/lib/cn";
-import { encodeQr } from "./qrcode";
+import { encodeQr } from "./qrEncoder";
 
 /** QR code as an SVG (dark modules on a light tile with a quiet zone). `label` is read to screen readers. */
 export function QrCode({ value, label, className }: { value: string; label: string; className?: string }) {
