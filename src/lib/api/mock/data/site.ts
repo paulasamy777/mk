@@ -79,6 +79,17 @@ export const mockSite: SiteContent = {
         question: "Who supervises the students?",
         answer: "Every trip has trained trip managers and the school's own coordinators.",
       },
+      {
+        id: "faq-p3",
+        question: "Is the price on the site the full price?",
+        answer: "Yes. The price you see has fees included. Optional add-ons are shown separately before you pay.",
+      },
+      {
+        id: "faq-p4",
+        question: "What if my child can't go any more?",
+        answer:
+          "Request a cancellation from My trips. The refund depends on how close to departure you cancel, as shown on the trip page.",
+      },
     ],
     schools: [
       {
@@ -86,12 +97,32 @@ export const mockSite: SiteContent = {
         question: "How do we request a private trip?",
         answer: "Use Plan a Trip. A planner replies with a quote you can approve online.",
       },
+      {
+        id: "faq-s2",
+        question: "How do parents book a school-only trip?",
+        answer: "We give you a school code and a link. Only families with the code see your school's trip.",
+      },
+      {
+        id: "faq-s3",
+        question: "Can we see who has booked and paid?",
+        answer: "Yes. School coordinators see bookings, permission slips and payments for their school.",
+      },
     ],
     students: [
       {
         id: "faq-st1",
         question: "Can I room with a friend?",
         answer: "On trips that offer it, you can pick one friend after booking. The match must be mutual.",
+      },
+      {
+        id: "faq-st2",
+        question: "What should I bring?",
+        answer: "Your National ID or passport, and the packing list posted in the trip's updates.",
+      },
+      {
+        id: "faq-st3",
+        question: "Will there be photos?",
+        answer: "Yes. A photographer comes on most trips, and the album opens in your account after the trip.",
       },
     ],
   },
