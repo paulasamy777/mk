@@ -1,19 +1,18 @@
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { ButtonLink } from "@/components/ui/Button";
+import { Suspense } from "react";
 import { FEES_INCLUDED_LABEL, formatCairoDateTime, formatEgpFromPiastres } from "@/lib/format";
 import type { Trip } from "@/types";
 import { formatCardDates } from "@/features/site/catalog/catalog";
+import { BookButton } from "./BookButton";
+import { displayState, spotsLeftLabel, unavailableMessage } from "./states";
+import { TripStateBadge } from "./TripStateBadge";
 import { payInFullOffer, planPaymentCount, priceUnitLabel } from "./trip";
 
 interface BookingBoxProps {
   trip: Trip;
   /** GET /site whatsappUrl. Falls back to /contact when WhatsApp isn't configured (WEB-06). */
   whatsappUrl: string | null;
-}
-
-function bookHref(trip: Trip) {
-  return `/book/${trip.slug}`;
 }
 
 /**
@@ -30,9 +29,16 @@ export function BookingBox({ trip, whatsappUrl }: BookingBoxProps) {
   );
   const otherPlans = plans.length - 1;
   const unit = priceUnitLabel(trip.priceUnit);
+  const state = displayState(trip);
+  const spots = state === "sold_out" || state === "closed" ? null : spotsLeftLabel(trip.seats);
+  const unavailable = unavailableMessage(state);
 
   return (
     <aside aria-label="Book this trip" className="rounded-card border border-line bg-surface-1 p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <TripStateBadge trip={trip} />
+        {spots ? <span className="text-sm font-semibold text-yellow">{spots}</span> : null}
+      </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p className="font-display text-4xl font-bold">{formatEgpFromPiastres(trip.price)}</p>
         <p className="text-sm text-muted">{unit}</p>
@@ -82,12 +88,12 @@ export function BookingBox({ trip, whatsappUrl }: BookingBoxProps) {
         ) : null}
       </ul>
 
-      <ButtonLink href={bookHref(trip)} size="lg" className="mt-6 w-full" iconRight={<ArrowRight aria-hidden="true" className="size-4" />}>
-        Book a seat
-      </ButtonLink>
+      <Suspense fallback={<div className="mt-6 h-14 w-full rounded-full bg-surface-2" />}>
+        <BookButton trip={trip} size="lg" withIcon className="mt-6 w-full" />
+      </Suspense>
 
       <p className="mt-3 text-center text-sm text-muted">
-        Sign-ups close {formatCairoDateTime(trip.bookingDeadline)} (Cairo time)
+        {unavailable ?? `Sign-ups close ${formatCairoDateTime(trip.bookingDeadline)} (Cairo time)`}
       </p>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
@@ -114,8 +120,11 @@ export function BookingBox({ trip, whatsappUrl }: BookingBoxProps) {
  * page content rather than `fixed`, so it stays on screen while reading and then stops above the footer.
  */
 export function BookingBar({ trip }: { trip: Trip }) {
+  const reason = unavailableMessage(displayState(trip));
   return (
     <div className="sticky bottom-0 z-30 border-t border-line bg-ink/95 backdrop-blur-md lg:hidden">
+      {/* Phones get the same reason as the desktop box when Book is disabled. */}
+      {reason ? <p className="container-page pt-3 text-sm text-muted">{reason}</p> : null}
       <div className="container-page flex items-center justify-between gap-3 py-3">
         <div className="min-w-0">
           <p className="font-display text-xl font-bold">{formatEgpFromPiastres(trip.price)}</p>
@@ -123,11 +132,10 @@ export function BookingBar({ trip }: { trip: Trip }) {
             {priceUnitLabel(trip.priceUnit)} · {FEES_INCLUDED_LABEL}
           </p>
         </div>
-        <ButtonLink href={bookHref(trip)} className="shrink-0">
-          {/* Short label on the narrowest phones so price, unit and "Fees included" stay readable. */}
-          <span className="xs:hidden">Book</span>
-          <span className="hidden xs:inline">Book a seat</span>
-        </ButtonLink>
+        {/* Short label on the narrowest phones so price, unit and "Fees included" stay readable. */}
+        <Suspense fallback={<div className="h-11 w-24 shrink-0 rounded-full bg-surface-2" />}>
+          <BookButton trip={trip} compact className="shrink-0" />
+        </Suspense>
       </div>
     </div>
   );

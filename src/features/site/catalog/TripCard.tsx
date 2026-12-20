@@ -5,6 +5,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import { FEES_INCLUDED_LABEL, formatEgpFromPiastres } from "@/lib/format";
 import type { TripSummary } from "@/types";
+import { TripStateBadge } from "@/features/site/trip/TripStateBadge";
+import { canBook } from "@/features/site/trip/states";
 import {
   formatCardDates,
   formatSignupsClose,
@@ -30,7 +32,9 @@ interface TripCardProps {
  */
 export function TripCard({ trip, schoolCode, priority, className }: TripCardProps) {
   const typeLabel = tripTypeLabel(tripType(trip));
-  const seatsLabel = seatsLeftLabel(trip.seats);
+  const bookable = canBook(trip);
+  // Closed and sold-out trips keep their card but say so (WEB-36); seats left only on bookable trips.
+  const seatsLabel = bookable ? seatsLeftLabel(trip.seats) : null;
   const href = schoolCode
     ? `/trips/${trip.slug}?school=${encodeURIComponent(schoolCode)}`
     : `/trips/${trip.slug}`;
@@ -47,7 +51,10 @@ export function TripCard({ trip, schoolCode, priority, className }: TripCardProp
             unoptimized={isRemoteImage(trip.coverImage.src)}
             priority={priority}
             sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.03]"
+            className={cn(
+              "object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.03]",
+              !bookable && "opacity-60 grayscale-[40%]",
+            )}
           />
         ) : (
           <div className="flex size-full items-center justify-center text-muted" role="img" aria-label={trip.coverImage.alt}>
@@ -62,7 +69,11 @@ export function TripCard({ trip, schoolCode, priority, className }: TripCardProp
           ) : (
             <span />
           )}
-          {trip.visibility === "school" ? (
+          {!bookable ? (
+            <span className="rounded-full bg-ink/85 backdrop-blur-sm">
+              <TripStateBadge trip={trip} />
+            </span>
+          ) : trip.visibility === "school" ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-yellow px-3 py-1 text-sm font-semibold text-on-yellow">
               <Lock aria-hidden="true" className="size-3.5" />
               School trip
