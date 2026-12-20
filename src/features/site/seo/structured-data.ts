@@ -1,7 +1,7 @@
 import { siteConfig } from "@/config/site";
 import type { FaqEntry, Piastres, SiteContent, Trip, TripBookingState } from "@/types";
 import { displayState } from "../trip/states";
-import { absoluteUrl } from "./metadata";
+import { absoluteUrl, safeAbsoluteUrl } from "./metadata";
 
 /**
  * schema.org structured data for the public pages (SRS WEB-04).
@@ -48,13 +48,14 @@ export function organizationJsonLd(site: SiteContent | null): JsonLdObject {
  */
 export function tripJsonLd(trip: Trip): JsonLdObject {
   const url = absoluteUrl(`/trips/${trip.slug}`);
+  const image = safeAbsoluteUrl(trip.coverImage.src);
   return {
     "@context": "https://schema.org",
     "@type": "TouristTrip",
     name: trip.name,
     description: trip.summary,
     url,
-    ...(trip.coverImage.src && { image: absoluteUrl(trip.coverImage.src) }),
+    ...(image && { image }),
     touristType: trip.priceUnit === "per_student" ? "Students" : "Families",
     provider: { "@type": "TravelAgency", name: siteConfig.name, url: absoluteUrl("/") },
     itinerary: {
