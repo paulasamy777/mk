@@ -286,6 +286,7 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                           bookingId: bookingQuery.data.id,
                           bookingCode: bookingQuery.data.code,
                           tripName: trip.name,
+                          tripSlug: trip.slug,
                           settle,
                           amount,
                         })
