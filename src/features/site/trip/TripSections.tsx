@@ -367,7 +367,8 @@ export function IncludedSection({ trip }: { trip: Trip }) {
 const updateDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Cairo" });
 
 export function UpdatesSection({ trip }: { trip: Trip }) {
-  const updates = [...trip.updates].sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+  // Sort by the instant, not the string: timestamps may carry different UTC offsets.
+  const updates = [...trip.updates].sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt));
   return (
     <Section id="updates">
       {updates.length === 0 ? (
