@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { TripsCatalog } from "@/features/site/catalog/TripsCatalog";
+import { pageMetadata } from "@/features/site/seo/metadata";
 
 // Owner: Dev A. WEB-20..26, design 02-Trips-Catalog.jpg
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Trips",
   description: "School and senior trips across Egypt, from day trips to three days in the desert.",
-};
+  path: "/trips",
+});
 
 interface TripsPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;

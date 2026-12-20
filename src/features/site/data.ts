@@ -1,17 +1,49 @@
+import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { api, isApiError } from "@/lib/api";
 import type { SiteContent, Trip, TripSummary } from "@/types";
+import { CACHE_TAGS, tripTag } from "./seo/cache-tags";
 
 /**
- * Server-side loaders for Dev A's public pages. Each one is wrapped in React `cache`
- * so a page and its generateMetadata share one API call per request.
+ * Server-side loaders for Dev A's public pages.
+ *
+ * Two layers of caching:
+ * - `unstable_cache` keeps API responses between requests, tagged so the API's signed
+ *   revalidate call (WEB-05, `/api/revalidate`) can refresh exactly what changed.
+ *   The `revalidate` seconds are only a safety net in case a call never arrives.
+ * - React `cache` dedupes calls inside one request, so a page and its generateMetadata
+ *   (and its Open Graph image) share one lookup.
  */
 
-/** GET /trips/:slug. A 404 from the API shows the trip page's friendly not-found state. */
+/** Seat counts and booking states move often, so trips have a short safety net. */
+const TRIPS_REVALIDATE_SECONDS = 60;
+const SITE_REVALIDATE_SECONDS = 300;
+
+const fetchTrip = (slug: string) =>
+  unstable_cache(() => api.trips.get(slug), ["trip", slug], {
+    // Tagged with "trips" too, so one "trips" call refreshes every trip page.
+    tags: [CACHE_TAGS.trips, tripTag(slug)],
+    revalidate: TRIPS_REVALIDATE_SECONDS,
+  })();
+
+const fetchSite = unstable_cache(() => api.site.get(), ["site"], {
+  tags: [CACHE_TAGS.site],
+  revalidate: SITE_REVALIDATE_SECONDS,
+});
+
+const fetchPublicTrips = unstable_cache(() => api.trips.list(), ["trips", "public"], {
+  tags: [CACHE_TAGS.trips],
+  revalidate: TRIPS_REVALIDATE_SECONDS,
+});
+
+/**
+ * GET /trips/:slug. A 404 from the API shows the trip page's friendly not-found state.
+ * Errors are never cached by `unstable_cache`, so a trip published later shows up at once.
+ */
 export const getTrip = cache(async (slug: string): Promise<Trip> => {
   try {
-    return await api.trips.get(slug);
+    return await fetchTrip(slug);
   } catch (error) {
     if (isApiError(error) && error.status === 404) notFound();
     throw error;
@@ -24,7 +56,7 @@ export const getTrip = cache(async (slug: string): Promise<Trip> => {
  */
 export const getSiteOrNull = cache(async (): Promise<SiteContent | null> => {
   try {
-    return await api.site.get();
+    return await fetchSite();
   } catch {
     return null;
   }
@@ -33,7 +65,7 @@ export const getSiteOrNull = cache(async (): Promise<SiteContent | null> => {
 /** GET /trips (public list). Home sections hide themselves when it fails, so this returns null. */
 export const getPublicTripsOrNull = cache(async (): Promise<TripSummary[] | null> => {
   try {
-    return await api.trips.list();
+    return await fetchPublicTrips();
   } catch {
     return null;
   }
