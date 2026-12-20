@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { EmergencyContact, PaymentOption, Traveller, TravellerHealth } from "@/types";
+import type { BookingCode, EmergencyContact, Gender, IsoDateTime, PaymentOption, Traveller, TravellerHealth } from "@/types";
 
 /**
  * Draft of the 4-step booking flow (WEB-50..57), kept in sessionStorage so a family
@@ -12,9 +12,11 @@ import type { EmergencyContact, PaymentOption, Traveller, TravellerHealth } from
 
 export type BookingStep = 1 | 2 | 3 | 4;
 
-export type TravellerDraft = Omit<Traveller, "id" | "health" | "emergencyContact"> & {
+export type TravellerDraft = Omit<Traveller, "id" | "health" | "emergencyContact" | "gender"> & {
   /** Client-only id so list keys stay stable while editing. */
   draftId: string;
+  /** Empty until the family picks one. */
+  gender: Gender | "";
 };
 
 export interface SlipDraft {
@@ -22,6 +24,13 @@ export interface SlipDraft {
   schoolTermsAccepted: boolean;
   signatureName: string;
   guardian: { name: string; whatsapp: string } | null;
+}
+
+/** The held booking created at the end of step 2 (POST /bookings). */
+export interface CreatedBookingRef {
+  id: string;
+  code: BookingCode;
+  holdExpiresAt: IsoDateTime | null;
 }
 
 interface BookingDraftState {
@@ -35,9 +44,11 @@ interface BookingDraftState {
   addonIds: string[];
   paymentOption: PaymentOption | null;
   planId: string | null;
+  booking: CreatedBookingRef | null;
 
   start: (tripSlug: string, schoolCode?: string | null) => void;
   goToStep: (step: BookingStep) => void;
+  setTravellers: (travellers: TravellerDraft[]) => void;
   upsertTraveller: (traveller: TravellerDraft) => void;
   removeTraveller: (draftId: string) => void;
   setHealth: (health: Partial<TravellerHealth>) => void;
@@ -45,6 +56,7 @@ interface BookingDraftState {
   setSlip: (slip: Partial<SlipDraft>) => void;
   toggleAddon: (addonId: string) => void;
   setPayment: (paymentOption: PaymentOption, planId?: string | null) => void;
+  setBooking: (booking: CreatedBookingRef | null) => void;
   reset: () => void;
 }
 
@@ -59,6 +71,7 @@ const initialDraft = {
   addonIds: [] as string[],
   paymentOption: null,
   planId: null,
+  booking: null as CreatedBookingRef | null,
 };
 
 export const useBookingDraftStore = create<BookingDraftState>()(
@@ -68,8 +81,11 @@ export const useBookingDraftStore = create<BookingDraftState>()(
       start: (tripSlug, schoolCode = null) => {
         // Starting a different trip throws away the old draft.
         if (get().tripSlug !== tripSlug) set({ ...initialDraft, tripSlug, schoolCode });
+        // Same trip opened again with a school code (WEB-50): remember the code.
+        else if (schoolCode && get().schoolCode !== schoolCode) set({ schoolCode });
       },
       goToStep: (step) => set({ step }),
+      setTravellers: (travellers) => set({ travellers }),
       upsertTraveller: (traveller) =>
         set((state) => {
           const exists = state.travellers.some((t) => t.draftId === traveller.draftId);
@@ -93,6 +109,7 @@ export const useBookingDraftStore = create<BookingDraftState>()(
         })),
       setPayment: (paymentOption, planId = null) =>
         set({ paymentOption, planId: paymentOption === "full" ? null : planId }),
+      setBooking: (booking) => set({ booking }),
       reset: () => set({ ...initialDraft }),
     }),
     {
