@@ -1,7 +1,7 @@
-import type { AuthSession, Booking, BookingCode, DocumentUpload } from "@/types";
+import type { AuthSession, Booking, DocumentUpload } from "@/types";
 import { ApiError } from "../errors";
 import type { TripItApi } from "../types";
-import { mockAccount, mockBookings, MOCK_ROOM_SCENARIOS } from "./data/bookings";
+import { buildMockBooking, mockAccount, mockBookings, MOCK_ROOM_SCENARIOS, signMockSlip } from "./data/bookings";
 import { mockEstimateRules } from "./data/estimate-rules";
 import { mockSite } from "./data/site";
 import { MOCK_SCHOOL_CODES, mockTrips, toSummary } from "./data/trips";
@@ -123,6 +123,8 @@ export const mockApi: TripItApi = {
       if (trip.bookingState === "closed") return fail(409, "booking_closed", "Booking for this trip is closed.");
       const existingIds = mockBookings
         .filter((b) => b.tripSlug === trip.slug && b.status !== "cancelled" && b.status !== "expired")
+        // A hold that has run out no longer keeps the traveller's place (WEB-57).
+        .filter((b) => !(b.status === "held" && b.holdExpiresAt !== null && Date.parse(b.holdExpiresAt) <= Date.now()))
         .flatMap((b) => b.travellers.map((t) => t.idNumber));
       const duplicate = input.travellers.find((t) => existingIds.includes(t.idNumber));
       if (duplicate) {
@@ -133,32 +135,33 @@ export const mockApi: TripItApi = {
           { idNumber: "Already booked on this trip." },
         );
       }
+      // Kept in memory so the slip, review and pay steps find the new booking.
       const number = 10421 + mockBookings.length;
-      const code: BookingCode = `TP-${number}`;
-      const booking: Booking = {
-        ...mockBookings[2],
-        id: `bkg-${number}`,
-        number,
-        code,
-        tripId: trip.id,
-        tripSlug: trip.slug,
-        tripName: trip.name,
-        status: "held",
-        paymentOption: input.paymentOption,
-        planId: input.planId,
-        travellers: input.travellers.map((t, i) => ({ ...t, id: `trv-new-${i}` })),
-        room: trip.roomWithFriend.enabled ? MOCK_ROOM_SCENARIOS.not_open : null,
-        boardingCode: `tripit:board:${code}`,
-      };
+      const booking = buildMockBooking(trip, input, number);
+      mockBookings.push(booking);
       return delay(booking);
     },
     byCode: (code) => {
       const booking = findBooking(code);
       return booking ? delay(booking) : notFound();
     },
-    signSlip: (id) => {
+    signSlip: (id, input) => {
       const booking = findBooking(id);
-      return booking ? delay(booking) : notFound();
+      if (!booking) return notFound();
+      const toLocal = (phone: string) => phone.replace(/[\s\-().]/g, "").replace(/^\+20/, "0");
+      if (input.guardian && toLocal(input.guardian.whatsapp) === toLocal(mockAccount.phone)) {
+        return fail(400, "invalid", "Check the highlighted fields and try again.", {
+          "guardian.whatsapp": "Use a different number from your account's.",
+        });
+      }
+      // WEB-54: a trip that needs a guardian can't be signed by the booker alone.
+      if (mockTrips.find((t) => t.slug === booking.tripSlug)?.requireGuardian && !input.guardian) {
+        return fail(400, "invalid", "Check the highlighted fields and try again.", {
+          "guardian.name": "Enter the guardian's full name.",
+          "guardian.whatsapp": "Enter the guardian's WhatsApp number.",
+        });
+      }
+      return delay(signMockSlip(booking, input));
     },
     review: (id) => {
       const booking = findBooking(id);
