@@ -8,6 +8,7 @@ export const queryKeys = {
     all: ["trips"] as const,
     list: (school?: string) => ["trips", "list", school ?? "public"] as const,
     detail: (slug: string) => ["trips", "detail", slug] as const,
+    resolveCode: (code: string) => ["trips", "resolve-code", code] as const,
   },
   me: {
     account: ["me", "account"] as const,

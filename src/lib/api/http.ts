@@ -1,6 +1,15 @@
+import type { z } from "zod";
 import { env } from "@/lib/env";
 import { useAuthStore } from "@/stores/authStore";
-import { toApiError } from "./errors";
+import { ApiError, toApiError } from "./errors";
+import {
+  estimateRulesSchema,
+  planSubmitResponseSchema,
+  resolveCodeSchema,
+  siteContentSchema,
+  tripListSchema,
+  tripSchema,
+} from "./schemas";
 import type { TripItApi } from "./types";
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
@@ -10,7 +19,14 @@ interface RequestOptions {
   body?: unknown;
   query?: Record<string, string | undefined>;
   headers?: Record<string, string>;
+  /** Parses the JSON body at runtime (public endpoints). A mismatch becomes an ApiError. */
+  schema?: z.ZodType;
 }
+
+/** A request that hangs would hold a server render or a button spinner forever. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
+const UNREACHABLE_MESSAGE = "We couldn't reach TripIt. Check your connection and try again.";
 
 /** Low-level fetch wrapper: base URL, bearer token (ENG-01), JSON, SRS 7.3 errors. */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -31,22 +47,45 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     body = JSON.stringify(options.body);
   }
 
-  const response = await fetch(url, { method: options.method ?? "GET", headers, body });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: options.method ?? "GET",
+      headers,
+      body,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    throw new ApiError(timedOut ? 504 : 503, {
+      code: timedOut ? "timeout" : "network",
+      message: timedOut ? "TripIt took too long to answer. Please try again." : UNREACHABLE_MESSAGE,
+    });
+  }
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  const json: unknown = await response.json();
+  if (!options.schema) return json as T;
+  const parsed = options.schema.safeParse(json);
+  if (!parsed.success) {
+    // The backend contract changed (ENG-13). Log the details for developers, show families a plain message.
+    console.error(`[api] ${path} returned an unexpected shape`, parsed.error.issues.slice(0, 5));
+    throw new ApiError(502, { code: "invalid_response", message: "Something went wrong. Please try again." });
+  }
+  return parsed.data as T;
 }
 
 const enc = encodeURIComponent;
 
 export const httpApi: TripItApi = {
   site: {
-    get: () => request("/site"),
+    get: () => request("/site", { schema: siteContentSchema }),
   },
   trips: {
-    list: (params) => request("/trips", { query: { school: params?.school } }),
-    get: (slug) => request(`/trips/${enc(slug)}`),
-    resolveCode: (code) => request("/trips/resolve-code", { method: "POST", body: { code } }),
+    list: (params) => request("/trips", { query: { school: params?.school }, schema: tripListSchema }),
+    get: (slug) => request(`/trips/${enc(slug)}`, { schema: tripSchema }),
+    resolveCode: (code) =>
+      request("/trips/resolve-code", { method: "POST", body: { code }, schema: resolveCodeSchema }),
   },
   auth: {
     signUp: (input) => request("/auth/signup", { method: "POST", body: input }),
@@ -95,7 +134,14 @@ export const httpApi: TripItApi = {
     submit: (token, input) => request(`/sign/${enc(token)}`, { method: "POST", body: input }),
   },
   plan: {
-    estimateRules: () => request("/plan-requests/estimate-rules"),
-    submit: (input) => request("/plan-requests", { method: "POST", body: input }),
+    estimateRules: () => request("/plan-requests/estimate-rules", { schema: estimateRulesSchema }),
+    // The key makes a double-tap or a retry after a lost response create one request, not two.
+    submit: (input, { idempotencyKey }) =>
+      request("/plan-requests", {
+        method: "POST",
+        body: input,
+        headers: { "Idempotency-Key": idempotencyKey },
+        schema: planSubmitResponseSchema,
+      }),
   },
 };

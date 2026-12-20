@@ -116,6 +116,7 @@ export interface TripItApi {
   plan: {
     /** Confirm the final path with the backend lead (rules live in Dashboard → Settings). */
     estimateRules(): Promise<EstimateRule[]>;
-    submit(input: PlanRequestInput): Promise<{ requestId: string }>;
+    /** POST /plan-requests with a client-made `Idempotency-Key` (UUID), so one draft makes one request. */
+    submit(input: PlanRequestInput, options: { idempotencyKey: string }): Promise<{ requestId: string }>;
   };
 }

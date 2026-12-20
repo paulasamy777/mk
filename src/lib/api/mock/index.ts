@@ -51,6 +51,9 @@ function findBooking(idOrCode: string): Booking | undefined {
   return mockBookings.find((b) => b.id === idOrCode || b.code === idOrCode);
 }
 
+/** Plan a Trip requests made during this mock session, by Idempotency-Key. */
+const planRequestsByKey = new Map<string, string>();
+
 /** Guardian links signed during this mock session (WEB-121). */
 const signedTokens = new Set<string>(["signed-token"]);
 
@@ -278,7 +281,14 @@ export const mockApi: TripItApi = {
 
   plan: {
     estimateRules: () => delay(mockEstimateRules),
-    submit: () => delay({ requestId: `req-${Date.now()}` }),
+    submit: (_input, { idempotencyKey }) => {
+      // Same key again (double tap, retry after a lost response): the same request comes back.
+      const existing = planRequestsByKey.get(idempotencyKey);
+      if (existing) return delay({ requestId: existing });
+      const requestId = `req-${planRequestsByKey.size + 1}-${idempotencyKey.slice(0, 8)}`;
+      planRequestsByKey.set(idempotencyKey, requestId);
+      return delay({ requestId });
+    },
   },
 };
 
