@@ -16,9 +16,12 @@ import type { FieldErrors } from "../forms/fieldErrors";
 import { BookingSummary } from "./BookingSummary";
 import { estimateSummary } from "./pricing";
 import { StepCard, type StepCardState } from "./StepCard";
+import { HoldNotice } from "./HoldNotice";
 import { StepHealth } from "./StepHealth";
 import { StepWhoIsGoing } from "./StepWhoIsGoing";
+import { mapCreateError } from "./createErrors";
 import { healthRecap, travellersRecap } from "./recaps";
+import { toCreateInput, useCreateBooking } from "./useCreateBooking";
 
 const STEP_TITLES: Record<BookingStep, string> = {
   1: "Who is going",
@@ -80,9 +83,14 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
   const tripQuery = useQuery({ queryKey: queryKeys.trips.detail(slug), queryFn: () => api.trips.get(slug) });
   const account = useAuthStore((s) => s.account);
   const draft = useBookingDraftStore();
-  // Filled from POST /bookings errors in the next part (booking creation).
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   const [serverMessage, setServerMessage] = useState<string | null>(null);
+  const [stepTwoErrors, setStepTwoErrors] = useState<FieldErrors>({});
+  const [stepTwoMessage, setStepTwoMessage] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState<"sold_out" | "closed" | null>(null);
+  // Bumped after a server error so the step forms remount with the new errors.
+  const [formKey, setFormKey] = useState(0);
+  const createBooking = useCreateBooking();
 
   useEffect(() => {
     useBookingDraftStore.getState().start(slug, schoolCode);
@@ -109,7 +117,7 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
     const schoolTrip = trip.visibility === "school";
     const school = schoolTrip ? trip.school : null;
     const tripReason = trip.bookingState === "sold_out" ? "sold_out" : trip.bookingState === "closed" ? "closed" : null;
-    const blockedReason = draft.booking ? null : tripReason;
+    const blockedReason = draft.booking ? null : (unavailable ?? tripReason);
     const summary = estimateSummary(trip, draft.travellers.length, draft.addonIds, draft.paymentOption, draft.planId);
     // A stale draft can't open a later step than its data allows.
     const step: BookingStep = draft.travellers.length === 0 ? 1 : !draft.booking && draft.step > 2 ? 2 : draft.step;
@@ -135,6 +143,7 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                   onEdit={draft.booking ? undefined : () => draft.goToStep(1)}
                 >
                   <StepWhoIsGoing
+                    key={`who-${formKey}`}
                     initial={draft.travellers}
                     school={school}
                     schoolTrip={schoolTrip}
@@ -157,6 +166,7 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                   onEdit={draft.booking ? undefined : () => draft.goToStep(2)}
                 >
                   <StepHealth
+                    key={`health-${formKey}`}
                     trip={trip}
                     account={account}
                     initial={{
@@ -166,9 +176,9 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                       paymentOption: draft.paymentOption,
                       planId: draft.planId,
                     }}
-                    pending={false}
-                    serverErrors={{}}
-                    serverMessage={null}
+                    pending={createBooking.isPending}
+                    serverErrors={stepTwoErrors}
+                    serverMessage={stepTwoMessage}
                     onSubmit={(values) => {
                       const store = useBookingDraftStore.getState();
                       store.setHealth(values.health);
@@ -177,9 +187,44 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                       for (const id of trip.addons.map((a) => a.id)) {
                         if (values.addonIds.includes(id) !== store.addonIds.includes(id)) store.toggleAddon(id);
                       }
+                      setStepTwoMessage(null);
+                      createBooking.mutate(toCreateInput(slug, draft.schoolCode, draft.travellers, values), {
+                        onSuccess: (booking) => {
+                          store.setBooking({
+                            id: booking.id,
+                            code: booking.code,
+                            holdExpiresAt: booking.holdExpiresAt,
+                          });
+                          store.goToStep(3);
+                        },
+                        onError: (error) => {
+                          const mapped = mapCreateError(error, draft.travellers);
+                          if (mapped.unavailable) {
+                            setUnavailable(mapped.unavailable);
+                            void tripQuery.refetch();
+                            return;
+                          }
+                          setServerErrors(mapped.travellerErrors);
+                          setServerMessage(mapped.step === 1 ? mapped.message : null);
+                          setStepTwoErrors(mapped.stepTwoErrors);
+                          setStepTwoMessage(mapped.step === 2 ? mapped.message : null);
+                          setFormKey((k) => k + 1);
+                          store.goToStep(mapped.step);
+                        },
+                      });
                     }}
                   />
                 </StepCard>
+                {draft.booking ? (
+                  <HoldNotice
+                    holdExpiresAt={draft.booking.holdExpiresAt}
+                    onStartAgain={() => {
+                      const store = useBookingDraftStore.getState();
+                      store.reset();
+                      store.start(slug, schoolCode);
+                    }}
+                  />
+                ) : null}
                 <StepCard number={3} title={STEP_TITLES[3]} state={stateOf(3, step)} />
                 <StepCard number={4} title={STEP_TITLES[4]} state={stateOf(4, step)} />
               </>
