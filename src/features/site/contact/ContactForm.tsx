@@ -20,11 +20,15 @@ type Errors = Partial<Record<keyof ContactFormValues, string>>;
 export function ContactForm({ whatsappUrl, email }: { whatsappUrl: string | null; email: string | null }) {
   const [values, setValues] = useState<ContactFormValues>({ name: "", school: "", message: "" });
   const [errors, setErrors] = useState<Errors>({});
-  const [sent, setSent] = useState(false);
+  /** "opened": the app opened. "blocked": the browser stopped the new tab, so we show a link instead. */
+  const [status, setStatus] = useState<"idle" | "opened" | "blocked">("idle");
+  const [fallbackHref, setFallbackHref] = useState<string | null>(null);
 
   const change = (key: keyof ContactFormValues) => (event: { target: { value: string } }) => {
     setValues((v) => ({ ...v, [key]: event.target.value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
+    // The message changed, so the one we opened before is not this one any more.
+    setStatus("idle");
   };
 
   const submit = (event: FormEvent) => {
@@ -40,10 +44,25 @@ export function ContactForm({ whatsappUrl, email }: { whatsappUrl: string | null
       return;
     }
     const text = composeMessage(result.data);
-    const href = whatsappUrl ? whatsappLinkWithText(whatsappUrl, text) : email ? mailtoLink(email, text) : null;
-    if (!href) return;
-    window.open(href, "_blank", "noopener,noreferrer");
-    setSent(true);
+    const waHref = whatsappUrl ? whatsappLinkWithText(whatsappUrl, text) : null;
+    if (waHref) {
+      // No "noopener" in the features: with it, window.open always returns null and we could not
+      // tell a blocked tab from an opened one. The opener is cut by hand instead.
+      const tab = window.open(waHref, "_blank");
+      if (tab) {
+        tab.opener = null;
+        setStatus("opened");
+      } else {
+        setFallbackHref(waHref);
+        setStatus("blocked");
+      }
+      return;
+    }
+    if (email) {
+      // mailto: hands over to the email app without a new tab, so no pop-up blocker is involved.
+      window.location.href = mailtoLink(email, text);
+      setStatus("opened");
+    }
   };
 
   const channel = whatsappUrl ? "WhatsApp" : "your email app";
@@ -75,9 +94,18 @@ export function ContactForm({ whatsappUrl, email }: { whatsappUrl: string | null
         Send on {whatsappUrl ? "WhatsApp" : "email"}
       </button>
       <p className="text-sm text-muted" aria-live="polite">
-        {sent
-          ? `We opened ${channel} with your message. Press send there and a planner will reply.`
-          : `This opens ${channel} with your message ready to send.`}
+        {status === "opened" ? (
+          `We opened ${channel} with your message. Press send there and a planner will reply.`
+        ) : status === "blocked" && fallbackHref ? (
+          <>
+            Your browser blocked the new tab.{" "}
+            <a href={fallbackHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-yellow hover:underline">
+              Open WhatsApp with your message
+            </a>
+          </>
+        ) : (
+          `This opens ${channel} with your message ready to send.`
+        )}
       </p>
     </form>
   );

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { ContactPage } from "@/features/site/contact/ContactPage";
 import { getSiteOrNull } from "@/features/site/data";
 import { pageMetadata } from "@/features/site/seo/metadata";
+import { RefreshButton } from "@/features/site/RefreshButton";
 
 // Owner: Dev A. WEB-110, WEB-112
 export const metadata: Metadata = pageMetadata({
@@ -30,9 +30,7 @@ export default async function Contact() {
         />
       )}
       {!site ? (
-        <ButtonLink href="/contact" variant="outline" className="self-start">
-          Try again
-        </ButtonLink>
+        <RefreshButton className="self-start" />
       ) : null}
     </div>
   );

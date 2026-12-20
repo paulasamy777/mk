@@ -7,6 +7,7 @@ import { FaqWithHash } from "@/features/site/faq/FaqHashTab";
 import { pageMetadata } from "@/features/site/seo/metadata";
 import { JsonLd } from "@/features/site/seo/JsonLd";
 import { faqJsonLd } from "@/features/site/seo/structured-data";
+import { RefreshButton } from "@/features/site/RefreshButton";
 
 // Owner: Dev A. WEB-111, WEB-112
 export const metadata: Metadata = pageMetadata({
@@ -29,7 +30,10 @@ export default async function FaqPage() {
       {site ? (
         <FaqWithHash faq={site.faq} />
       ) : (
-        <ErrorState title="We couldn't load the questions" message="Please try again in a moment." />
+        <div className="flex flex-col items-center gap-4">
+          <ErrorState title="We couldn't load the questions" message="Please try again in a moment." className="w-full" />
+          <RefreshButton />
+        </div>
       )}
 
       <section className="flex flex-col gap-4 rounded-card border border-line bg-surface-1 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">

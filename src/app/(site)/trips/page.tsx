@@ -14,8 +14,10 @@ interface TripsPageProps {
 }
 
 export default async function TripsPage({ searchParams }: TripsPageProps) {
-  const { school } = await searchParams;
+  const { school, destination } = await searchParams;
   const schoolCode = typeof school === "string" ? school : null;
+  // Home destination tiles link here with ?destination=<id> so the list opens filtered.
+  const initialDestination = typeof destination === "string" && /^[a-z0-9-]{1,64}$/.test(destination) ? destination : null;
 
   return (
     <div className="container-page flex min-w-0 flex-col gap-10 py-12 sm:gap-12 sm:py-16">
@@ -24,7 +26,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
         {/* WEB-23: no trip-count line here. */}
         <p className="mt-4 text-lg text-muted sm:text-xl">From day trips to three days in the desert.</p>
       </header>
-      <TripsCatalog initialSchoolCode={schoolCode} />
+      <TripsCatalog initialSchoolCode={schoolCode} initialDestination={initialDestination} />
     </div>
   );
 }
