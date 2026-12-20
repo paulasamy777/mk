@@ -45,4 +45,4 @@ If `npm run dev` gives Turbopack errors on your machine, use `npm run dev:webpac
 | Room with a friend states | `MOCK_ROOM_SCENARIOS` in `src/lib/api/mock` (all 6) |
 | ID upload states | `MOCK_DOCUMENT_SCENARIOS` (missing, submitted, approved, rejected) |
 | Payment ids | `pay_paid`, `pay_failed`, anything else is pending |
-| Guardian tokens | `demo-token` (valid), `signed-token` (already signed) |
+| Guardian tokens | `demo-token` (valid), `signed-token` (already signed); WhatsApp code: any 6 digits, `000000` wrong, `999999` too many tries |

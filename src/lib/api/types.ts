@@ -39,6 +39,17 @@ export interface BookingReview {
   lines: Array<{ label: string; amount: number }>;
 }
 
+/** WEB-120: who signs the guardian permission. */
+export type GuardianRelation = "parent" | "legal_guardian";
+
+/** POST /sign/:token body (WEB-120). `idLast4` only when the session asks for it. */
+export interface SignSubmitInput {
+  code: string;
+  fullName: string;
+  relation: GuardianRelation;
+  idLast4: string | null;
+}
+
 export interface SignSession {
   token: string;
   tripName: string;
@@ -97,6 +108,10 @@ export interface TripItApi {
   };
   sign: {
     get(token: string): Promise<SignSession>;
+    /** POST /sign/:token/code: sends the guardian a one-time WhatsApp code (WEB-120). */
+    requestCode(token: string): Promise<void>;
+    /** POST /sign/:token: the guardian's signature. A second signature is a no-op (WEB-121). */
+    submit(token: string, input: SignSubmitInput): Promise<SignSession>;
   };
   plan: {
     /** Confirm the final path with the backend lead (rules live in Dashboard → Settings). */

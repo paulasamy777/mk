@@ -1,6 +1,6 @@
 import type { AuthSession, Booking, DocumentUpload } from "@/types";
 import { ApiError } from "../errors";
-import type { TripItApi } from "../types";
+import type { SignSession, TripItApi } from "../types";
 import { buildMockBooking, mockAccount, mockBookings, MOCK_ROOM_SCENARIOS, signMockSlip } from "./data/bookings";
 import { mockEstimateRules } from "./data/estimate-rules";
 import { mockSite } from "./data/site";
@@ -19,6 +19,7 @@ import { MOCK_SCHOOL_CODES, mockTrips, toSummary } from "./data/trips";
  *  - Booking with ID number 30905140100000 on Fayoum → duplicate_student (WEB-51).
  *  - Payment ids: pay_paid, pay_failed, anything else → pending.
  *  - Guardian tokens: demo-token (valid), signed-token (already signed), others → not found.
+ *    Signing codes: 000000 wrong, 999999 too many tries, any other 6 digits work. Last 4 ID digits are asked.
  */
 
 const MOCK_LATENCY_MS = 250;
@@ -48,6 +49,32 @@ function checkCode(code: string): Promise<undefined> {
 
 function findBooking(idOrCode: string): Booking | undefined {
   return mockBookings.find((b) => b.id === idOrCode || b.code === idOrCode);
+}
+
+/** Guardian links signed during this mock session (WEB-121). */
+const signedTokens = new Set<string>(["signed-token"]);
+
+/** The one booking a guardian link belongs to: `g-<number>` for new bookings, `demo-token` for TP-10423. */
+function bookingForToken(token: string) {
+  const own = /^g-(\d+)$/.exec(token);
+  if (own) return mockBookings.find((b) => b.number === Number(own[1])) ?? null;
+  if (token === "demo-token") return mockBookings.find((b) => b.code === "TP-10423") ?? null;
+  return null;
+}
+
+function signSession(token: string): SignSession | null {
+  if (token === "signed-token") {
+    return { token, tripName: "Ras Sudr Seniors", travellerName: "Nour Ahmed Hassan", askIdLast4: true, alreadySigned: true };
+  }
+  const booking = bookingForToken(token);
+  if (!booking || !booking.permission.guardian) return null;
+  return {
+    token,
+    tripName: booking.tripName,
+    travellerName: booking.travellers.map((t) => t.fullName).join(", "),
+    askIdLast4: true,
+    alreadySigned: signedTokens.has(token) || booking.permission.guardian.signedAt !== null,
+  };
 }
 
 function session(): AuthSession {
@@ -215,16 +242,34 @@ export const mockApi: TripItApi = {
 
   sign: {
     get: (token) => {
-      if (token === "demo-token" || token === "signed-token") {
-        return delay({
-          token,
-          tripName: "Ras Sudr Seniors",
-          travellerName: "Nour Ahmed Hassan",
-          askIdLast4: true,
-          alreadySigned: token === "signed-token",
+      const session = signSession(token);
+      return session ? delay(session) : notFound();
+    },
+    requestCode: (token) => (signSession(token) ? delay(undefined) : notFound()),
+    submit: (token, input) => {
+      const session = signSession(token);
+      if (!session) return notFound();
+      // WEB-121: a second signature changes nothing.
+      if (session.alreadySigned) return delay(session);
+      if (input.code === "000000") {
+        return fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." });
+      }
+      if (input.code === "999999") return tooManyTries();
+      if (session.askIdLast4 && !/^\d{4}$/.test(input.idLast4 ?? "")) {
+        return fail(400, "invalid", "Check the highlighted fields and try again.", {
+          idLast4: "Enter the last 4 digits of your ID.",
         });
       }
-      return notFound();
+      signedTokens.add(token);
+      // The booking that shared this link now has its guardian signature (unblocks Pay in mock mode).
+      // Only the booking this link belongs to gets the guardian's signature (unblocks Pay in mock mode).
+      const booking = bookingForToken(token);
+      if (booking?.permission.guardian) {
+        booking.permission.guardian.signedAt = new Date().toISOString();
+        booking.permission.status = "signed";
+        booking.permission.guardianShareUrl = null;
+      }
+      return delay({ ...session, alreadySigned: true });
     },
   },
 

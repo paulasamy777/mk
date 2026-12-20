@@ -91,6 +91,8 @@ export const httpApi: TripItApi = {
   },
   sign: {
     get: (token) => request(`/sign/${enc(token)}`),
+    requestCode: (token) => request(`/sign/${enc(token)}/code`, { method: "POST" }),
+    submit: (token, input) => request(`/sign/${enc(token)}`, { method: "POST", body: input }),
   },
   plan: {
     estimateRules: () => request("/plan-requests/estimate-rules"),
