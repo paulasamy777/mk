@@ -52,3 +52,17 @@ export function absoluteUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;
   return new URL(path, siteConfig.url).toString();
 }
+
+/**
+ * Like absoluteUrl, for values that come from the API (cover images): returns null instead of
+ * throwing on a malformed URL, so one bad image can't break a trip page or the whole sitemap.
+ */
+export function safeAbsoluteUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value, siteConfig.url);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}

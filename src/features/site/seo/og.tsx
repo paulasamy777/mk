@@ -37,15 +37,15 @@ async function loadFonts() {
 const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" };
 
 /**
- * Image for the card background. Paths under /public are read from disk and inlined,
- * because the renderer needs an absolute URL or a data URL. Absolute URLs pass through.
+ * Image for the card background, read from /public and inlined (the renderer needs a data URL).
+ * Remote URLs are not fetched on purpose: the server would request whatever host the API names,
+ * which could be used to probe internal services. A trip with a remote photo gets the plain card.
  */
 async function imageSource(src: string | null | undefined): Promise<string | null> {
-  if (!src) return null;
-  if (/^https:\/\//.test(src)) return src;
+  if (!src || !src.startsWith("/") || src.startsWith("//") || src.includes("..")) return null;
   const ext = src.split(".").pop()?.toLowerCase() ?? "";
   const mime = MIME[ext];
-  if (!src.startsWith("/") || src.includes("..") || !mime) return null;
+  if (!mime) return null;
   try {
     const file = await readFile(join(process.cwd(), "public", src));
     return `data:${mime};base64,${file.toString("base64")}`;

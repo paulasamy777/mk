@@ -29,6 +29,25 @@ function errorResponse(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
 }
 
+/** Reads the body as UTF-8 text, or returns null as soon as it passes `limit` bytes. */
+async function readBodyWithLimit(request: Request, limit: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 function isFresh(timestamp: string): boolean {
   if (!/^\d{1,12}$/.test(timestamp)) return false;
   const age = Math.abs(Date.now() / 1000 - Number(timestamp));
@@ -56,8 +75,9 @@ export async function POST(request: Request) {
     return errorResponse(413, "too_large", "Request body is too large.");
   }
 
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) {
+  // Content-Length can be missing or wrong, so count real bytes while reading and stop early.
+  const raw = await readBodyWithLimit(request, MAX_BODY_BYTES);
+  if (raw === null) {
     return errorResponse(413, "too_large", "Request body is too large.");
   }
   if (!isFresh(timestamp) || !isValidSignature(secret, `${timestamp}.${raw}`, signature)) {
