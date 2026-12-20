@@ -54,14 +54,26 @@ function findBooking(idOrCode: string): Booking | undefined {
 /** Guardian links signed during this mock session (WEB-121). */
 const signedTokens = new Set<string>(["signed-token"]);
 
+/** The one booking a guardian link belongs to: `g-<number>` for new bookings, `demo-token` for TP-10423. */
+function bookingForToken(token: string) {
+  const own = /^g-(\d+)$/.exec(token);
+  if (own) return mockBookings.find((b) => b.number === Number(own[1])) ?? null;
+  if (token === "demo-token") return mockBookings.find((b) => b.code === "TP-10423") ?? null;
+  return null;
+}
+
 function signSession(token: string): SignSession | null {
-  if (token !== "demo-token" && token !== "signed-token") return null;
+  if (token === "signed-token") {
+    return { token, tripName: "Ras Sudr Seniors", travellerName: "Nour Ahmed Hassan", askIdLast4: true, alreadySigned: true };
+  }
+  const booking = bookingForToken(token);
+  if (!booking || !booking.permission.guardian) return null;
   return {
     token,
-    tripName: "Ras Sudr Seniors",
-    travellerName: "Nour Ahmed Hassan",
+    tripName: booking.tripName,
+    travellerName: booking.travellers.map((t) => t.fullName).join(", "),
     askIdLast4: true,
-    alreadySigned: signedTokens.has(token),
+    alreadySigned: signedTokens.has(token) || booking.permission.guardian.signedAt !== null,
   };
 }
 
@@ -138,6 +150,8 @@ export const mockApi: TripItApi = {
       if (trip.bookingState === "closed") return fail(409, "booking_closed", "Booking for this trip is closed.");
       const existingIds = mockBookings
         .filter((b) => b.tripSlug === trip.slug && b.status !== "cancelled" && b.status !== "expired")
+        // A hold that has run out no longer keeps the traveller's place (WEB-57).
+        .filter((b) => !(b.status === "held" && b.holdExpiresAt !== null && Date.parse(b.holdExpiresAt) <= Date.now()))
         .flatMap((b) => b.travellers.map((t) => t.idNumber));
       const duplicate = input.travellers.find((t) => existingIds.includes(t.idNumber));
       if (duplicate) {
@@ -161,10 +175,17 @@ export const mockApi: TripItApi = {
     signSlip: (id, input) => {
       const booking = findBooking(id);
       if (!booking) return notFound();
-      const toLocal = (phone: string) => phone.replace(/^\+20/, "0");
+      const toLocal = (phone: string) => phone.replace(/[\s\-().]/g, "").replace(/^\+20/, "0");
       if (input.guardian && toLocal(input.guardian.whatsapp) === toLocal(mockAccount.phone)) {
         return fail(400, "invalid", "Check the highlighted fields and try again.", {
           "guardian.whatsapp": "Use a different number from your account's.",
+        });
+      }
+      // WEB-54: a trip that needs a guardian can't be signed by the booker alone.
+      if (mockTrips.find((t) => t.slug === booking.tripSlug)?.requireGuardian && !input.guardian) {
+        return fail(400, "invalid", "Check the highlighted fields and try again.", {
+          "guardian.name": "Enter the guardian's full name.",
+          "guardian.whatsapp": "Enter the guardian's WhatsApp number.",
         });
       }
       return delay(signMockSlip(booking, input));
@@ -241,12 +262,12 @@ export const mockApi: TripItApi = {
       }
       signedTokens.add(token);
       // The booking that shared this link now has its guardian signature (unblocks Pay in mock mode).
-      for (const booking of mockBookings) {
-        if (booking.permission.guardianShareUrl === `/sign/${token}` && booking.permission.guardian) {
-          booking.permission.guardian.signedAt = new Date().toISOString();
-          booking.permission.status = "signed";
-          booking.permission.guardianShareUrl = null;
-        }
+      // Only the booking this link belongs to gets the guardian's signature (unblocks Pay in mock mode).
+      const booking = bookingForToken(token);
+      if (booking?.permission.guardian) {
+        booking.permission.guardian.signedAt = new Date().toISOString();
+        booking.permission.status = "signed";
+        booking.permission.guardianShareUrl = null;
       }
       return delay({ ...session, alreadySigned: true });
     },
