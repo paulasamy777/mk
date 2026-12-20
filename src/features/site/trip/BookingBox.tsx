@@ -120,8 +120,11 @@ export function BookingBox({ trip, whatsappUrl }: BookingBoxProps) {
  * page content rather than `fixed`, so it stays on screen while reading and then stops above the footer.
  */
 export function BookingBar({ trip }: { trip: Trip }) {
+  const reason = unavailableMessage(displayState(trip));
   return (
     <div className="sticky bottom-0 z-30 border-t border-line bg-ink/95 backdrop-blur-md lg:hidden">
+      {/* Phones get the same reason as the desktop box when Book is disabled. */}
+      {reason ? <p className="container-page pt-3 text-sm text-muted">{reason}</p> : null}
       <div className="container-page flex items-center justify-between gap-3 py-3">
         <div className="min-w-0">
           <p className="font-display text-xl font-bold">{formatEgpFromPiastres(trip.price)}</p>
