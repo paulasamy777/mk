@@ -8,6 +8,8 @@ import { mockDestinations } from "./site";
  *  - ras-sudr-seniors      closing soon, public, deposit + installments
  *  - galala-weekend        booking closed
  *  - sokhna-yacht-weekend  sold out (no waitlist)
+ *  - galala-lookout        closing soon, public day trip, spots left shown
+ *  - sokhna-watersports    closing soon, public day trip
  * Prices are integer piastres: 1450000 = EGP 14,500.
  */
 
@@ -48,7 +50,7 @@ export const mockTrips: Trip[] = [
     slug: "fayoum-desert-escape",
     name: "Fayoum Desert Escape",
     destination: fayoum,
-    coverImage: { src: null, alt: "Students on the Fayoum dunes" },
+    coverImage: { src: "/images/trips/fayoum-desert-escape.jpg", alt: "Aerial view of the Fayoum lake and dunes" },
     summary: "Three days of dunes, Wadi El Rayan waterfalls and a night camp under the stars.",
     startDate: "2027-03-12",
     endDate: "2027-03-14",
@@ -124,7 +126,7 @@ export const mockTrips: Trip[] = [
     slug: "sokhna-sea-days",
     name: "Sokhna Sea Days",
     destination: sokhna,
-    coverImage: { src: null, alt: "Jet ski at Ain Sokhna" },
+    coverImage: { src: "/images/trips/sokhna-sea-days.jpg", alt: "Students on a banana boat at Ain Sokhna" },
     summary: "Two days of sea, banana boats and beach games.",
     startDate: "2027-05-07",
     endDate: "2027-05-08",
@@ -161,7 +163,7 @@ export const mockTrips: Trip[] = [
     slug: "ras-sudr-seniors",
     name: "Ras Sudr Seniors",
     destination: rasSudr,
-    coverImage: { src: null, alt: "Ras Sudr beach" },
+    coverImage: { src: "/images/trips/ras-sudr-seniors.jpg", alt: "Students waving from jeeps in the Ras Sudr desert" },
     summary: "The senior trip: kitesurf lessons, beach party and a sunrise hike.",
     startDate: "2027-04-23",
     endDate: "2027-04-25",
@@ -220,7 +222,7 @@ export const mockTrips: Trip[] = [
     slug: "galala-weekend",
     name: "Galala Weekend",
     destination: galala,
-    coverImage: { src: null, alt: "Galala mountain view" },
+    coverImage: { src: "/images/trips/galala-weekend.jpg", alt: "Group photo at the Galala lookout" },
     summary: "Mountain air, cable car and a city-by-the-sea weekend.",
     startDate: "2027-01-08",
     endDate: "2027-01-09",
@@ -241,7 +243,7 @@ export const mockTrips: Trip[] = [
     slug: "sokhna-yacht-weekend",
     name: "Sokhna Yacht Weekend",
     destination: sokhna,
-    coverImage: { src: null, alt: "Students diving off a yacht" },
+    coverImage: { src: "/images/trips/sokhna-yacht-weekend.jpg", alt: "Students diving off a yacht" },
     summary: "A private yacht day plus a night at the resort.",
     startDate: "2027-04-02",
     endDate: "2027-04-04",
@@ -255,6 +257,64 @@ export const mockTrips: Trip[] = [
     paymentOptions: { payInFull: true, deposit: true },
     plans: [],
     itinerary: [],
+  },
+  {
+    ...baseTrip,
+    id: "trip-galala-lookout-2027",
+    slug: "galala-lookout",
+    name: "Galala Lookout",
+    destination: galala,
+    coverImage: { src: "/images/trips/galala-lookout.jpg", alt: "Students at the Galala lookout" },
+    summary: "The mountain road, the view and a long lunch.",
+    startDate: "2027-01-28",
+    endDate: "2027-01-28",
+    visibility: "public",
+    school: null,
+    bookingState: "closing_soon",
+    price: 220000,
+    priceUnit: "per_person",
+    bookingDeadline: "2027-01-21T23:59:00+02:00",
+    seats: { soldOut: false, showSpotsLeft: true, left: 9 },
+    paymentOptions: { payInFull: true, deposit: false },
+    plans: [],
+    itinerary: [
+      {
+        day: 1,
+        title: "Galala and back",
+        description: "Morning drive up the mountain road, the lookout, lunch and home by sunset.",
+        meals: ["lunch"],
+        overnight: null,
+      },
+    ],
+  },
+  {
+    ...baseTrip,
+    id: "trip-sokhna-watersports-2027",
+    slug: "sokhna-watersports",
+    name: "Sokhna Watersports",
+    destination: sokhna,
+    coverImage: { src: "/images/trips/sokhna-watersports.jpg", alt: "Two students on a jet ski at Ain Sokhna" },
+    summary: "Jet skis and a parasail run over the Red Sea.",
+    startDate: "2027-02-19",
+    endDate: "2027-02-19",
+    visibility: "public",
+    school: null,
+    bookingState: "closing_soon",
+    price: 310000,
+    priceUnit: "per_person",
+    bookingDeadline: "2027-02-12T23:59:00+02:00",
+    seats: { soldOut: false, showSpotsLeft: false, left: null },
+    paymentOptions: { payInFull: true, deposit: false },
+    plans: [],
+    itinerary: [
+      {
+        day: 1,
+        title: "Sea day",
+        description: "Jet skis, a parasail run and lunch on the beach.",
+        meals: ["lunch"],
+        overnight: null,
+      },
+    ],
   },
 ];
 
