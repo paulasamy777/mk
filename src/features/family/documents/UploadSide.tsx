@@ -32,7 +32,9 @@ function previewUrl(file: File): string {
 
 /** Preview of a chosen file: the image itself, or a file card for PDFs. */
 export function FilePreview({ file, className }: { file: File; className?: string }) {
-  const url = useMemo(() => (file.type.startsWith("image/") ? previewUrl(file) : null), [file]);
+  // An image is an image/* type, or a .jpg/.png whose type the browser didn't report.
+  const isImage = file.type.startsWith("image/") || /\.(jpe?g|png)$/i.test(file.name);
+  const url = useMemo(() => (isImage ? previewUrl(file) : null), [file, isImage]);
   if (url) {
     // Local blob previews can't go through the image optimizer.
     return (
