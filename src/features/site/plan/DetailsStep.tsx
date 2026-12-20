@@ -8,9 +8,13 @@ import { api, getErrorMessage, isApiError } from "@/lib/api";
 import { formatEgpFromPiastres } from "@/lib/format";
 import type { Destination } from "@/types";
 import {
+  budgetStepSchema,
   buildPlanRequest,
   destinationLabel,
   detailsStepSchema,
+  groupStepSchema,
+  schoolStepSchema,
+  whereWhenStepSchema,
   durationLabel,
   groupLabel,
   monthLabel,
@@ -43,6 +47,8 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
   const goTo = usePlanStore((s) => s.goTo);
   const { estimate, rules } = useLiveEstimate();
   const [errors, setErrors] = useState<FieldErrors>({});
+  // API field errors that have no input on this step: shown as one general message.
+  const [unmappedError, setUnmappedError] = useState(false);
 
   const submitRequest = useMutation({
     mutationFn: () => api.plan.submit(buildPlanRequest(draft)),
@@ -53,11 +59,14 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
     onError: (error) => {
       if (!isApiError(error)) return;
       const mapped: FieldErrors = {};
+      let unmapped = false;
       for (const [field, message] of Object.entries(error.fields)) {
         const key = API_FIELD_MAP[field];
         if (key) mapped[key] = message;
+        else unmapped = true;
       }
       setErrors(mapped);
+      setUnmappedError(unmapped);
     },
   });
 
@@ -69,8 +78,24 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // Enter can still submit while the button is disabled: never send the same request twice.
+    if (submitRequest.isPending) return;
+    // An earlier answer may have been edited after its step was finished: check every step,
+    // and send the family back to the first one that needs fixing.
+    const earlier: Array<[PlanStep, Parameters<typeof validate>[0]]> = [
+      [1, schoolStepSchema],
+      [2, whereWhenStepSchema],
+      [3, groupStepSchema],
+      [4, budgetStepSchema],
+    ];
+    const broken = earlier.find(([, schema]) => Object.keys(validate(schema, draft)).length > 0);
+    if (broken) {
+      goTo(broken[0]);
+      return;
+    }
     const found = validate(detailsStepSchema, draft);
     setErrors(found);
+    setUnmappedError(false);
     if (Object.keys(found).length === 0) submitRequest.mutate();
   };
 
@@ -111,10 +136,14 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
 
   const pending = submitRequest.isPending;
   const generalError =
-    submitRequest.isError && Object.keys(errors).length === 0 ? getErrorMessage(submitRequest.error) : null;
+    submitRequest.isError && (unmappedError || Object.keys(errors).length === 0)
+      ? getErrorMessage(submitRequest.error)
+      : null;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      {/* While sending, answers are locked so what was sent is what the family sees. */}
+      <fieldset disabled={pending} className="contents">
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Input
           label="Full name"
@@ -162,6 +191,7 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
         error={errors.notes}
         hint="Dates that don't work, special needs, ideas."
       />
+      </fieldset>
 
       <section aria-labelledby="plan-review-title" className="mt-2 rounded-card border border-line bg-ink p-4 sm:p-5">
         <h3 id="plan-review-title" className="font-sans text-base font-semibold tracking-normal">
@@ -181,7 +211,8 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
                   <button
                     type="button"
                     onClick={() => goTo(row.step)}
-                    className="shrink-0 text-sm text-muted hover:text-text"
+                    disabled={pending}
+                    className="shrink-0 text-sm text-muted hover:text-text disabled:opacity-50"
                     aria-label={`Edit ${row.label.toLowerCase()}`}
                   >
                     Edit
@@ -199,7 +230,7 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
         </p>
       ) : null}
 
-      <StepActions onBack={back} continueLabel={pending ? "Sending…" : "Send request"} pending={pending} />
+      <StepActions onBack={pending ? undefined : back} continueLabel={pending ? "Sending…" : "Send request"} pending={pending} />
     </form>
   );
 }

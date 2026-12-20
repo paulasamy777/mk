@@ -54,6 +54,17 @@ export function BudgetStep() {
             <Skeleton className="h-6 w-56" />
             <Skeleton className="h-6 w-48" />
           </div>
+        ) : rules.isError ? (
+          <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-muted">
+            <span>We couldn&apos;t load the extras right now.</span>
+            <button
+              type="button"
+              onClick={() => void rules.refetch()}
+              className="font-semibold text-yellow hover:underline"
+            >
+              Try again
+            </button>
+          </div>
         ) : extras.length === 0 ? (
           <p className="mt-3 text-muted">No extras listed for this destination yet. Add any wishes in your notes.</p>
         ) : (

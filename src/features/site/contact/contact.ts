@@ -19,15 +19,30 @@ export function composeMessage(values: ContactFormValues): string {
   return lines.join("\n\n");
 }
 
-/** WhatsApp link with the message filled in. Keeps any query the configured link already has. */
-export function whatsappLinkWithText(whatsappUrl: string, text: string): string {
+const WHATSAPP_HOSTS = new Set(["wa.me", "api.whatsapp.com", "whatsapp.com", "www.whatsapp.com"]);
+
+/**
+ * The configured WhatsApp link, or null when it isn't a real https WhatsApp link.
+ * A broken value from the API is treated as "WhatsApp not configured" (WEB-06), so the page
+ * falls back to email instead of linking somewhere odd.
+ */
+export function safeWhatsappUrl(whatsappUrl: string | null | undefined): string | null {
+  if (!whatsappUrl) return null;
   try {
     const url = new URL(whatsappUrl);
-    url.searchParams.set("text", text);
-    return url.toString();
+    return url.protocol === "https:" && WHATSAPP_HOSTS.has(url.hostname) ? url.toString() : null;
   } catch {
-    return whatsappUrl;
+    return null;
   }
+}
+
+/** WhatsApp link with the message filled in. Keeps any query the configured link already has. */
+export function whatsappLinkWithText(whatsappUrl: string, text: string): string | null {
+  const safe = safeWhatsappUrl(whatsappUrl);
+  if (!safe) return null;
+  const url = new URL(safe);
+  url.searchParams.set("text", text);
+  return url.toString();
 }
 
 export function mailtoLink(email: string, text: string): string {
