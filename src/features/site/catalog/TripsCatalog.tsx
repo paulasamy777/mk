@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
@@ -31,7 +31,14 @@ interface TripsCatalogProps {
 export function TripsCatalog({ initialSchoolCode }: TripsCatalogProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const [schoolCode, setSchoolCode] = useState<string | null>(initialSchoolCode?.trim().toUpperCase() || null);
+  const normalizedInitial = initialSchoolCode?.trim().toUpperCase() || null;
+  const [schoolCode, setSchoolCode] = useState<string | null>(normalizedInitial);
+  const [prevInitial, setPrevInitial] = useState(normalizedInitial);
+  if (prevInitial !== normalizedInitial) {
+    // A client-side navigation changed ?school= (for example the header "Trips" link): follow the URL.
+    setPrevInitial(normalizedInitial);
+    setSchoolCode(normalizedInitial);
+  }
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
 
   // WEB-22: a code is checked with POST /trips/resolve-code before any school trip is shown.
@@ -46,11 +53,18 @@ export function TripsCatalog({ initialSchoolCode }: TripsCatalogProps) {
   const trips = useQuery({
     queryKey: queryKeys.trips.list(unlockedCode),
     queryFn: () => api.trips.list(unlockedCode ? { school: unlockedCode } : undefined),
-    // Keep the current cards on screen while the unlocked list loads.
-    placeholderData: keepPreviousData,
+    // Keep the public cards on screen while an unlocked list loads, but never carry a school's
+    // trips over to another code or to the public list.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === "public" ? previous : undefined,
   });
 
   const changeSchoolCode = (code: string | null) => {
+    if (code && code === schoolCode) {
+      // Same code again (for example after a network error): ask the API once more.
+      void resolved.refetch();
+      return;
+    }
     setSchoolCode(code);
     const params = new URLSearchParams(window.location.search);
     if (code) params.set("school", code);

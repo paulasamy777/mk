@@ -12,6 +12,7 @@ import {
   seatsLeftLabel,
   tripType,
   tripTypeLabel,
+  isRemoteImage,
 } from "./catalog";
 
 interface TripCardProps {
@@ -43,6 +44,7 @@ export function TripCard({ trip, schoolCode, priority, className }: TripCardProp
             src={trip.coverImage.src}
             alt={trip.coverImage.alt}
             fill
+            unoptimized={isRemoteImage(trip.coverImage.src)}
             priority={priority}
             sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
             className="object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.03]"

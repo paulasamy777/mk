@@ -1,7 +1,7 @@
 import { ArrowRight, MapPin } from "lucide-react";
 import Image from "next/image";
 import { formatEgpFromPiastres } from "@/lib/format";
-import type { DestinationGroup } from "./catalog";
+import { isRemoteImage, type DestinationGroup } from "./catalog";
 
 interface DestinationTilesProps {
   groups: DestinationGroup[];
@@ -29,6 +29,7 @@ export function DestinationTiles({ groups, onPick }: DestinationTilesProps) {
                   src={destination.image.src}
                   alt={destination.image.alt}
                   fill
+                  unoptimized={isRemoteImage(destination.image.src)}
                   sizes="(min-width: 1024px) 320px, (min-width: 368px) 50vw, 100vw"
                   className="object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.03]"
                 />

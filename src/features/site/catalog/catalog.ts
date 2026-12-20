@@ -124,10 +124,14 @@ export interface DestinationGroup {
   fromPrice: Piastres;
 }
 
-/** "By destination" tiles: one per destination with a trip, cheapest face price first shown as "from". */
+/**
+ * "By destination" tiles: one per destination with a bookable trip (open or closing soon),
+ * with the cheapest face price shown as "from". Closed and sold-out trips are not counted.
+ */
 export function groupByDestination(trips: TripSummary[]): DestinationGroup[] {
   const groups = new Map<string, DestinationGroup>();
   for (const trip of trips) {
+    if (trip.bookingState === "closed" || trip.bookingState === "sold_out") continue;
     const existing = groups.get(trip.destination.id);
     if (existing) {
       existing.count += 1;
@@ -174,4 +178,12 @@ const cairoDayMonth = new Intl.DateTimeFormat("en-GB", {
 /** "Sign-ups close 20 Feb", in Cairo time. */
 export function formatSignupsClose(deadline: IsoDateTime): string {
   return `Sign-ups close ${cairoDayMonth.format(new Date(deadline))}`;
+}
+
+/**
+ * Photos served from another host (for example a CDN the API returns) skip Next's image optimizer,
+ * which would otherwise reject hosts not listed in next.config. Local /images paths stay optimized.
+ */
+export function isRemoteImage(src: string): boolean {
+  return /^https?:\/\//i.test(src);
 }
