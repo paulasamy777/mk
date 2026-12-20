@@ -4,7 +4,9 @@ import { DOCUMENT_UPLOAD_LIMITS } from "@/types";
 export function documentFileError(file: Pick<File, "type" | "size" | "name">): string | null {
   const accepted: readonly string[] = DOCUMENT_UPLOAD_LIMITS.acceptedMimeTypes;
   const byName = /\.(jpe?g|png|pdf)$/i.test(file.name);
-  if (!accepted.includes(file.type) && !(file.type === "" && byName)) {
+  // Some browsers report "" or application/octet-stream for real photos: fall back to the extension then.
+  const unknownType = file.type === "" || file.type === "application/octet-stream";
+  if (!accepted.includes(file.type) && !(unknownType && byName)) {
     return "Use a JPG, PNG or PDF file.";
   }
   if (file.size > DOCUMENT_UPLOAD_LIMITS.maxBytes) return "This file is over 10 MB. Use a smaller photo.";
