@@ -18,7 +18,7 @@ import { estimateSummary, reviewSummary } from "./pricing";
 import { StepCard, type StepCardState } from "./StepCard";
 import { PaymobHandoff } from "../payment/PaymobHandoff";
 import { usePayment } from "../payment/usePayment";
-import { HoldNotice, isHoldExpired } from "./HoldNotice";
+import { HoldNotice, useHoldExpired } from "./HoldNotice";
 import { StepHealth } from "./StepHealth";
 import { StepPermissionSlip } from "./StepPermissionSlip";
 import { StepReviewPay } from "./StepReviewPay";
@@ -26,7 +26,6 @@ import { StepWhoIsGoing } from "./StepWhoIsGoing";
 import { mapCreateError } from "./createErrors";
 import { healthRecap, slipRecap, travellersRecap } from "./recaps";
 import { toCreateInput, useCreateBooking } from "./useCreateBooking";
-import { useNow } from "./useNow";
 
 const STEP_TITLES: Record<BookingStep, string> = {
   1: "Who is going",
@@ -110,8 +109,7 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
     enabled: bookingId !== null && draft.step >= 3,
   });
   const payment = usePayment();
-  const now = useNow();
-  const holdExpired = isHoldExpired(draft.booking?.holdExpiresAt ?? null, now);
+  const holdExpired = useHoldExpired(draft.booking?.holdExpiresAt ?? null);
 
   useEffect(() => {
     useBookingDraftStore.getState().start(slug, schoolCode);
