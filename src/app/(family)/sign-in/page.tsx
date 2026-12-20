@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import { RouteStub } from "@/components/layout/RouteStub";
+import { safeNext } from "@/features/family/auth/returnTo";
+import { SignInForm } from "@/features/family/auth/SignInForm";
 
 // Owner: Dev B. WEB-41, WEB-44
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function SigninPage() {
-  return (
-    <RouteStub
-      title="Sign in"
-      owner="Dev B"
-      route="/sign-in"
-      srs="WEB-41, WEB-44"
-      designs={[]}
-    />
-  );
+interface Props {
+  searchParams: Promise<{ next?: string | string[] }>;
+}
+
+export default async function SignInPage({ searchParams }: Props) {
+  const { next } = await searchParams;
+  return <SignInForm next={safeNext(next)} />;
 }
