@@ -100,7 +100,7 @@ export function NumberStepper({
           <button
             type="button"
             className={roundButton}
-            onClick={() => onChange(clamp(value - 1))}
+            onClick={() => onChange(clamp(Number.isFinite(value) ? value - 1 : min))}
             disabled={value <= min}
             aria-label={`Fewer ${label.toLowerCase()}`}
           >
@@ -114,8 +114,9 @@ export function NumberStepper({
             max={max}
             value={Number.isFinite(value) ? value : ""}
             onChange={(e) => {
-              const n = Number.parseInt(e.target.value, 10);
-              onChange(Number.isNaN(n) ? min : clamp(n));
+              // Keep what was typed (even 600 or 2.5) so the step's validation can explain the limit,
+              // instead of silently changing the number. An empty box becomes NaN, shown as empty.
+              onChange(e.target.value === "" ? Number.NaN : Number(e.target.value));
             }}
             aria-invalid={error ? true : undefined}
             className="h-11 w-20 rounded-full border border-transparent bg-ink text-center text-base font-semibold text-text focus:border-yellow focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -123,7 +124,7 @@ export function NumberStepper({
           <button
             type="button"
             className={roundButton}
-            onClick={() => onChange(clamp(value + 1))}
+            onClick={() => onChange(clamp(Number.isFinite(value) ? value + 1 : min))}
             disabled={value >= max}
             aria-label={`More ${label.toLowerCase()}`}
           >
