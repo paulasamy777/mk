@@ -111,9 +111,13 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
   const payment = usePayment();
   const holdExpired = useHoldExpired(draft.booking?.holdExpiresAt ?? null);
 
+  const accountId = account?.id ?? null;
   useEffect(() => {
-    useBookingDraftStore.getState().start(slug, schoolCode);
-  }, [slug, schoolCode]);
+    const store = useBookingDraftStore.getState();
+    if (accountId && store.ownerId && store.ownerId !== accountId) store.reset();
+    store.start(slug, schoolCode);
+    if (accountId) store.setOwner(accountId);
+  }, [slug, schoolCode, accountId]);
 
   // PAY-07: the hand-off screen replaces the flow while the browser goes to Paymob.
   if (payment.handoff) {
