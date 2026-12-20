@@ -70,3 +70,20 @@ export const getPublicTripsOrNull = cache(async (): Promise<TripSummary[] | null
     return null;
   }
 });
+
+/**
+ * School-only trip gate (WEB-25): does this school code (from a school link or the gate's
+ * field) belong to the trip's school? POST /trips/resolve-code is the only source of truth.
+ * A rejected code (4xx) is "no"; an API outage still throws, so the page shows its Error State
+ * with Retry instead of wrongly telling a family their code is bad.
+ */
+export const isSchoolCodeFor = cache(async (code: string, schoolId: string | undefined): Promise<boolean> => {
+  if (!schoolId) return false;
+  try {
+    const resolved = await api.trips.resolveCode(code);
+    return resolved.schoolId === schoolId;
+  } catch (error) {
+    if (isApiError(error) && error.status >= 400 && error.status < 500) return false;
+    throw error;
+  }
+});

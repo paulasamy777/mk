@@ -11,6 +11,15 @@ export const contentType = OG_CONTENT_TYPE;
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const trip = await getTrip(slug);
+  if (trip.visibility === "school") {
+    // The preview of a school link says nothing about the trip until the code is used (WEB-25).
+    return renderOgCard({
+      eyebrow: "School trip",
+      title: "A trip for your school",
+      subtitle: "Use your school code to see it and book.",
+      image: null,
+    });
+  }
   return renderOgCard({
     eyebrow: `${trip.destination.name} · ${tripLengthLong(trip)}`,
     title: trip.name,
