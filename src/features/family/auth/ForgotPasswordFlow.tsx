@@ -154,8 +154,8 @@ function CodeStep({
     },
   });
 
-  // Too many wrong codes: this code is locked, so only a new code helps.
-  const locked = isTooManyTries(confirm.error);
+  // Too many wrong codes (or too many resends): only a new code helps.
+  const locked = isTooManyTries(confirm.error) || isTooManyTries(resend.error);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -200,11 +200,10 @@ function CodeStep({
           name="code"
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={7}
           value={code}
           onChange={(event) => setCode(event.target.value)}
           error={errors.code}
-          disabled={locked}
+          disabled={locked || confirm.isPending}
           required
         />
         <Input
@@ -216,7 +215,7 @@ function CodeStep({
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}
           hint="At least 8 characters"
-          disabled={locked}
+          disabled={locked || confirm.isPending}
           required
         />
         <Button type="submit" size="lg" className="w-full" disabled={confirm.isPending || locked}>
@@ -226,7 +225,7 @@ function CodeStep({
           <button
             type="button"
             onClick={() => resend.mutate()}
-            disabled={!cooldown.ready || resend.isPending}
+            disabled={!cooldown.ready || resend.isPending || confirm.isPending}
             className="font-semibold text-text underline-offset-4 hover:underline disabled:text-muted disabled:no-underline"
           >
             {resend.isPending ? "Sending…" : cooldown.ready ? "Resend code" : `Resend code in ${cooldown.left}s`}
@@ -234,7 +233,9 @@ function CodeStep({
           <button
             type="button"
             onClick={onBack}
-            className="text-muted underline-offset-4 hover:text-text hover:underline"
+            // Leaving while a confirmation is pending would let its late result change the page.
+            disabled={confirm.isPending}
+            className="text-muted underline-offset-4 hover:text-text hover:underline disabled:no-underline"
           >
             Use a different email or phone
           </button>
