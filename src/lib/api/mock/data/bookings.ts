@@ -1,12 +1,16 @@
+import type { CreateBookingInput } from "@/lib/api/types";
 import type {
   Account,
   Booking,
+  BookingCode,
   DocumentStatus,
   DocumentUpload,
+  Installment,
   RoomFriend,
   RoomMatch,
   RoomMatchState,
   Traveller,
+  Trip,
 } from "@/types";
 
 export const mockAccount: Account = {
@@ -285,3 +289,95 @@ export const mockBookings: Booking[] = [
     createdAt: "2026-12-18T20:55:00+02:00",
   },
 ];
+
+/** Builds the held booking that mock POST /bookings returns and keeps (so slip, review and pay find it). */
+export function buildMockBooking(trip: Trip, input: CreateBookingInput, number: number): Booking {
+  const code: BookingCode = `TP-${number}`;
+  const n = input.travellers.length;
+  const addons = trip.addons.filter((addon) => input.addonIds.includes(addon.id));
+  const addonsTotal = addons.reduce((sum, addon) => sum + addon.price * n, 0);
+  const plan = trip.plans.find((p) => p.id === input.planId) ?? trip.plans[0];
+  const now = new Date();
+  const installments: Installment[] =
+    input.paymentOption === "deposit" && plan
+      ? [
+          { label: "Deposit", amount: plan.deposit * n + addonsTotal, dueDate: now.toISOString().slice(0, 10) },
+          ...plan.installments.map((i) => ({ label: i.label, amount: i.amount * n, dueDate: i.dueDate })),
+        ].map((row, index) => ({
+          id: `ins-${number}-${index + 1}`,
+          sequence: index + 1,
+          status: "due" as const,
+          lateFee: 0,
+          paidAt: null,
+          ...row,
+        }))
+      : [
+          {
+            id: `ins-${number}-1`,
+            sequence: 1,
+            label: "Full payment",
+            amount: trip.price * n + addonsTotal,
+            dueDate: now.toISOString().slice(0, 10),
+            status: "due",
+            lateFee: 0,
+            paidAt: null,
+          },
+        ];
+  const total = installments.reduce((sum, i) => sum + i.amount, 0);
+  const travellers = input.travellers.map((t, i) => ({ ...t, id: `trv-${number}-${i + 1}` }));
+  return {
+    id: `bkg-${number}`,
+    number,
+    code,
+    tripId: trip.id,
+    tripSlug: trip.slug,
+    tripName: trip.name,
+    departureAt: `${trip.startDate}T07:00:00+02:00`,
+    status: "held",
+    paymentOption: input.paymentOption,
+    planId: input.paymentOption === "deposit" ? (plan?.id ?? null) : null,
+    travellers,
+    addons,
+    permission: {
+      status: "awaiting_booker",
+      signedByName: null,
+      signedAt: null,
+      termsVersion: null,
+      guardian: null,
+      guardianShareUrl: null,
+    },
+    installments,
+    totals: { total, discount: 0, paid: 0, outstanding: total },
+    // WEB-57: card holds last 24 hours by default.
+    holdExpiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+    documents: trip.documents.required
+      ? travellers.map((t) => ({
+          ...MOCK_DOCUMENT_SCENARIOS.missing,
+          id: `doc-${t.id}`,
+          bookingId: `bkg-${number}`,
+          travellerId: t.id,
+          deadline: trip.documents.deadline,
+        }))
+      : [],
+    room: trip.roomWithFriend.enabled ? MOCK_ROOM_SCENARIOS.not_open : null,
+    boardingCode: `tripit:board:${code}`,
+    createdAt: now.toISOString(),
+  };
+}
+
+/** Mock POST /bookings/:id/slip: records the booker's signature and, when the trip needs it, the guardian. */
+export function signMockSlip(
+  booking: Booking,
+  input: { fullName: string; guardian: { name: string; whatsapp: string } | null },
+): Booking {
+  const signedAt = new Date().toISOString();
+  booking.permission = {
+    status: input.guardian ? "awaiting_guardian" : "signed",
+    signedByName: input.fullName,
+    signedAt,
+    termsVersion: "2026-11",
+    guardian: input.guardian ? { ...input.guardian, signedAt: null } : null,
+    guardianShareUrl: input.guardian ? "/sign/demo-token" : null,
+  };
+  return booking;
+}
