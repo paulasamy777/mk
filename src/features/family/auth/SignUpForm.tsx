@@ -77,7 +77,10 @@ export function SignUpForm({ next }: { next: string | null }) {
       footer={
         <>
           Already have an account?{" "}
-          <Link href={withNext("/sign-in", next)} className="font-semibold text-text underline-offset-4 hover:underline">
+          <Link
+            href={withNext("/sign-in", next)}
+            className="font-semibold text-text underline-offset-4 hover:underline"
+          >
             Sign in
           </Link>
         </>

@@ -32,8 +32,9 @@ export function StepCard({ number, title, state, summary, onEdit, children }: St
           aria-hidden="true"
           className={cn(
             "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm sm:size-7",
-            state === "done" ? "bg-text text-ink" : "border border-muted",
-            state === "upcoming" ? "text-muted" : "text-text",
+            state === "done" && "bg-text text-ink",
+            state === "open" && "border border-muted text-text",
+            state === "upcoming" && "border border-line text-muted",
           )}
         >
           {state === "done" ? <Check className="size-4" strokeWidth={3} /> : number}
@@ -41,7 +42,10 @@ export function StepCard({ number, title, state, summary, onEdit, children }: St
         <div className="min-w-0 flex-1">
           <h2
             id={headingId}
-            className={cn("font-sans text-lg font-medium tracking-normal", state === "upcoming" ? "text-muted" : "text-text")}
+            className={cn(
+              "font-sans text-lg font-medium tracking-normal",
+              state === "upcoming" ? "text-muted" : "text-text",
+            )}
           >
             <span className="sr-only">Step {number} of 4: </span>
             {title}

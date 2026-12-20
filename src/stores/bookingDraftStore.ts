@@ -2,7 +2,15 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { BookingCode, EmergencyContact, Gender, IsoDateTime, PaymentOption, Traveller, TravellerHealth } from "@/types";
+import type {
+  BookingCode,
+  EmergencyContact,
+  Gender,
+  IsoDateTime,
+  PaymentOption,
+  Traveller,
+  TravellerHealth,
+} from "@/types";
 
 /**
  * Draft of the 4-step booking flow (WEB-50..57), kept in sessionStorage so a family

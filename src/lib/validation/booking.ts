@@ -23,7 +23,10 @@ const travellerBaseSchema = z.object({
   gender: z.enum(["male", "female"], { message: "Choose one." }),
   nationality: z.string().trim().min(1, "Enter the nationality."),
   idType: z.enum(["national_id", "passport"], { message: "Choose one." }),
-  idNumber: z.string().trim().transform((value) => value.replace(/\s/g, "")),
+  idNumber: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/\s/g, "")),
   email: emailSchema,
   school: schoolRefSchema.nullable(),
   grade: z.string().trim().nullable(),

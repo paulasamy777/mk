@@ -7,18 +7,15 @@ import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { api, getErrorMessage, isApiError } from "@/lib/api";
-import {
-  newPasswordWithCodeSchema,
-  recoveryIdentifierSchema,
-  type RecoveryIdentifier,
-} from "@/lib/validation/auth";
+import { newPasswordWithCodeSchema, recoveryIdentifierSchema, type RecoveryIdentifier } from "@/lib/validation/auth";
 import { FormAlert } from "../forms/FormAlert";
 import { apiFieldErrors, hasFieldErrors, zodFieldErrors, type FieldErrors } from "../forms/fieldErrors";
 import { AuthShell } from "./AuthShell";
 import { withNext } from "./returnTo";
 import { useResendCooldown } from "./useResendCooldown";
 
-type Step = { name: "start" } | { name: "code"; target: RecoveryIdentifier } | { name: "done"; target: RecoveryIdentifier };
+type Step =
+  { name: "start" } | { name: "code"; target: RecoveryIdentifier } | { name: "done"; target: RecoveryIdentifier };
 
 const isTooManyTries = (error: unknown) => isApiError(error) && error.status === 429;
 
@@ -176,8 +173,7 @@ function CodeStep({
   const sentTo =
     target.kind === "email" ? (
       <>
-        We sent a 6-digit code to <span className="break-all text-text">{target.value}</span>. It works for 15
-        minutes.
+        We sent a 6-digit code to <span className="break-all text-text">{target.value}</span>. It works for 15 minutes.
       </>
     ) : (
       <>
@@ -235,7 +231,11 @@ function CodeStep({
           >
             {resend.isPending ? "Sending…" : cooldown.ready ? "Resend code" : `Resend code in ${cooldown.left}s`}
           </button>
-          <button type="button" onClick={onBack} className="text-muted underline-offset-4 hover:text-text hover:underline">
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-muted underline-offset-4 hover:text-text hover:underline"
+          >
             Use a different email or phone
           </button>
         </div>

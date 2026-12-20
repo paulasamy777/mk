@@ -89,7 +89,8 @@ export function StepWhoIsGoing({
       for (const [field, message] of Object.entries(found)) nextErrors[`${traveller.draftId}.${field}`] = message;
       // The same ID twice in one booking is the same person (WEB-51).
       const id = traveller.idNumber.replace(/\s/g, "");
-      if (!found.idNumber && seenIds.has(id)) nextErrors[`${traveller.draftId}.idNumber`] = "This ID is already on this booking.";
+      if (!found.idNumber && seenIds.has(id))
+        nextErrors[`${traveller.draftId}.idNumber`] = "This ID is already on this booking.";
       seenIds.add(id);
     }
     setErrors(nextErrors);
