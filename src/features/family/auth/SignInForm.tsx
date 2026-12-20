@@ -61,7 +61,10 @@ export function SignInForm({ next }: { next: string | null }) {
       footer={
         <>
           New to TripIt?{" "}
-          <Link href={withNext("/sign-up", next)} className="font-semibold text-text underline-offset-4 hover:underline">
+          <Link
+            href={withNext("/sign-up", next)}
+            className="font-semibold text-text underline-offset-4 hover:underline"
+          >
             Create an account
           </Link>
         </>
@@ -90,7 +93,10 @@ export function SignInForm({ next }: { next: string | null }) {
           required
         />
         <div className="-mt-1 text-end text-sm">
-          <Link href={withNext("/forgot-password", next)} className="text-muted underline-offset-4 hover:text-text hover:underline">
+          <Link
+            href={withNext("/forgot-password", next)}
+            className="text-muted underline-offset-4 hover:text-text hover:underline"
+          >
             Forgot password?
           </Link>
         </div>

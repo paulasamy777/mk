@@ -24,7 +24,10 @@ function Cover({ trip }: { trip: TripSummary }) {
     );
   }
   return (
-    <span aria-hidden="true" className="inline-flex size-17 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted">
+    <span
+      aria-hidden="true"
+      className="inline-flex size-17 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted"
+    >
       <ImageIcon className="size-6" />
     </span>
   );

@@ -16,8 +16,9 @@ import type { FieldErrors } from "../forms/fieldErrors";
 import { BookingSummary } from "./BookingSummary";
 import { estimateSummary } from "./pricing";
 import { StepCard, type StepCardState } from "./StepCard";
+import { StepHealth } from "./StepHealth";
 import { StepWhoIsGoing } from "./StepWhoIsGoing";
-import { travellersRecap } from "./recaps";
+import { healthRecap, travellersRecap } from "./recaps";
 
 const STEP_TITLES: Record<BookingStep, string> = {
   1: "Who is going",
@@ -53,7 +54,9 @@ function FlowSkeleton() {
 function Unavailable({ trip, reason }: { trip: Pick<Trip, "slug" | "name">; reason: "closed" | "sold_out" }) {
   return (
     <Card className="flex flex-col items-start gap-4 sm:p-8">
-      <h2 className="text-2xl">{reason === "sold_out" ? "This trip is sold out." : "Booking for this trip is closed."}</h2>
+      <h2 className="text-2xl">
+        {reason === "sold_out" ? "This trip is sold out." : "Booking for this trip is closed."}
+      </h2>
       <div className="flex flex-wrap gap-3">
         <ButtonLink href={`/trips/${trip.slug}`} variant="outline">
           Back to {trip.name}
@@ -77,6 +80,7 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
   const tripQuery = useQuery({ queryKey: queryKeys.trips.detail(slug), queryFn: () => api.trips.get(slug) });
   const account = useAuthStore((s) => s.account);
   const draft = useBookingDraftStore();
+  // Filled from POST /bookings errors in the next part (booking creation).
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   const [serverMessage, setServerMessage] = useState<string | null>(null);
 
@@ -104,11 +108,11 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
   } else {
     const schoolTrip = trip.visibility === "school";
     const school = schoolTrip ? trip.school : null;
-    const blocked = !draft.booking && (trip.bookingState === "closed" || trip.bookingState === "sold_out");
+    const tripReason = trip.bookingState === "sold_out" ? "sold_out" : trip.bookingState === "closed" ? "closed" : null;
+    const blockedReason = draft.booking ? null : tripReason;
     const summary = estimateSummary(trip, draft.travellers.length, draft.addonIds, draft.paymentOption, draft.planId);
     // A stale draft can't open a later step than its data allows.
-    const step: BookingStep =
-      draft.travellers.length === 0 ? 1 : !draft.booking && draft.step > 2 ? 2 : draft.step;
+    const step: BookingStep = draft.travellers.length === 0 ? 1 : !draft.booking && draft.step > 2 ? 2 : draft.step;
 
     body = (
       <>
@@ -119,8 +123,8 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
         <h1 className="mt-4 text-5xl sm:text-6xl">Book a seat</h1>
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
           <div className="flex min-w-0 flex-col gap-3">
-            {blocked ? (
-              <Unavailable trip={trip} reason={trip.bookingState === "sold_out" ? "sold_out" : "closed"} />
+            {blockedReason ? (
+              <Unavailable trip={trip} reason={blockedReason} />
             ) : (
               <>
                 <StepCard
@@ -145,7 +149,37 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                     }}
                   />
                 </StepCard>
-                <StepCard number={2} title={STEP_TITLES[2]} state={stateOf(2, step)} />
+                <StepCard
+                  number={2}
+                  title={STEP_TITLES[2]}
+                  state={stateOf(2, step)}
+                  summary={healthRecap(draft.health, draft.emergencyContact)}
+                  onEdit={draft.booking ? undefined : () => draft.goToStep(2)}
+                >
+                  <StepHealth
+                    trip={trip}
+                    account={account}
+                    initial={{
+                      health: draft.health,
+                      emergencyContact: draft.emergencyContact,
+                      addonIds: draft.addonIds,
+                      paymentOption: draft.paymentOption,
+                      planId: draft.planId,
+                    }}
+                    pending={false}
+                    serverErrors={{}}
+                    serverMessage={null}
+                    onSubmit={(values) => {
+                      const store = useBookingDraftStore.getState();
+                      store.setHealth(values.health);
+                      store.setEmergencyContact(values.emergencyContact);
+                      store.setPayment(values.paymentOption, values.planId);
+                      for (const id of trip.addons.map((a) => a.id)) {
+                        if (values.addonIds.includes(id) !== store.addonIds.includes(id)) store.toggleAddon(id);
+                      }
+                    }}
+                  />
+                </StepCard>
                 <StepCard number={3} title={STEP_TITLES[3]} state={stateOf(3, step)} />
                 <StepCard number={4} title={STEP_TITLES[4]} state={stateOf(4, step)} />
               </>
