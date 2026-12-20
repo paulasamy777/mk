@@ -1,7 +1,6 @@
 import { ArrowRight, Play } from "lucide-react";
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/Button";
-import { FadeIn } from "@/components/motion/FadeIn";
 import type { TripSummary } from "@/types";
 import { LeavingSoon } from "./LeavingSoon";
 
@@ -21,7 +20,8 @@ export function HomeHero({ trips }: { trips: TripSummary[] | null }) {
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/70 to-transparent" />
 
       <div className="container-page flex min-h-[38rem] flex-col justify-end gap-10 pt-28 pb-12 sm:min-h-[44rem] sm:pb-16 lg:min-h-[52rem]">
-        <FadeIn className="max-w-5xl">
+        {/* No entrance animation here: the headline is the first thing painted (LCP). */}
+        <div className="max-w-5xl">
           <h1 id="home-hero-title" className="text-6xl sm:text-8xl lg:text-9xl">
             Your senior trip, made legendary.
           </h1>
@@ -43,7 +43,7 @@ export function HomeHero({ trips }: { trips: TripSummary[] | null }) {
               Watch the film
             </a>
           </div>
-        </FadeIn>
+        </div>
 
         {trips && trips.length > 0 ? <LeavingSoon trips={trips} /> : null}
       </div>
