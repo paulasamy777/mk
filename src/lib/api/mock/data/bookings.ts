@@ -377,7 +377,8 @@ export function signMockSlip(
     signedAt,
     termsVersion: "2026-11",
     guardian: input.guardian ? { ...input.guardian, signedAt: null } : null,
-    guardianShareUrl: input.guardian ? "/sign/demo-token" : null,
+    // One link per booking, so signing it can only ever change this booking.
+    guardianShareUrl: input.guardian ? `/sign/g-${booking.number}` : null,
   };
   return booking;
 }
