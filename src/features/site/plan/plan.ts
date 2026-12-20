@@ -84,7 +84,11 @@ export const groupStepSchema = z.object({
     .int("Use a whole number.")
     .min(STUDENTS_MIN, "At least 1 student.")
     .max(STUDENTS_MAX, `For more than ${STUDENTS_MAX} students, tell us in your details.`),
-  teachers: z.number().int().min(0).max(TEACHERS_MAX, `Up to ${TEACHERS_MAX} teachers.`),
+  teachers: z
+    .number({ message: "Enter the number of teachers, or 0." })
+    .int("Use a whole number.")
+    .min(0, "Enter the number of teachers, or 0.")
+    .max(TEACHERS_MAX, `Up to ${TEACHERS_MAX} teachers.`),
   grade: z.string({ message: "Pick a grade." }).min(1, "Pick a grade."),
 });
 
@@ -147,7 +151,12 @@ export function groupLabel(draft: Pick<PlanDraft, "students" | "teachers">): str
 
 /** The estimate input from the draft, or null until a destination and length are picked. */
 export function estimateInput(draft: PlanDraft): EstimateInput | null {
-  if (!draft.destinationId || !draft.days) return null;
+  if (!draft.destinationId) return null;
+  // "Somewhere else" is always priced on request, so it needs no trip length to say so.
+  if (draft.destinationId === SOMEWHERE_ELSE) {
+    return { destinationId: SOMEWHERE_ELSE, days: draft.days ?? 1, groupSize: 1, extraIds: [] };
+  }
+  if (!draft.days || !Number.isInteger(draft.students) || draft.students < 1) return null;
   return {
     destinationId: draft.destinationId,
     days: draft.days,
