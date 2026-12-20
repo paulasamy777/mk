@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Input, Textarea } from "@/components/ui/Input";
 import { api, getErrorMessage, isApiError } from "@/lib/api";
 import { formatEgpFromPiastres } from "@/lib/format";
@@ -22,7 +22,7 @@ import {
   type FieldErrors,
   type MonthOption,
 } from "./plan";
-import { keyForPayload, type KeyedPayload } from "./idempotency";
+import { keyForPayload } from "./idempotency";
 import { usePlanStore, type PlanDraft, type PlanStep } from "./planStore";
 import { StepActions } from "./StepCard";
 import { useLiveEstimate } from "./useEstimate";
@@ -51,14 +51,14 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
   // API field errors that have no input on this step: shown as one general message.
   const [unmappedError, setUnmappedError] = useState(false);
 
-  // Idempotency-Key for the answers being sent; reused while they stay the same.
-  const keyRef = useRef<KeyedPayload | null>(null);
 
   const submitRequest = useMutation({
     mutationFn: () => {
       const payload = buildPlanRequest(draft);
-      keyRef.current = keyForPayload(keyRef.current, payload);
-      return api.plan.submit(payload, { idempotencyKey: keyRef.current.key });
+      // Idempotency-Key for these answers; reused while they stay the same, even after leaving this step.
+      const keyed = keyForPayload(usePlanStore.getState().submitKey, payload);
+      usePlanStore.getState().setSubmitKey(keyed);
+      return api.plan.submit(payload, { idempotencyKey: keyed.key });
     },
     onSuccess: ({ requestId }) => {
       // The sent page clears the draft once it shows, so the form never flashes back to step 1 first.

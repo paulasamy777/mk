@@ -25,6 +25,8 @@ interface RequestOptions {
 
 /** A request that hangs would hold a server render or a button spinner forever. */
 const REQUEST_TIMEOUT_MS = 15_000;
+/** File uploads (ID photos up to 10 MB, WEB-92) on a slow phone connection need far longer. */
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 const UNREACHABLE_MESSAGE = "We couldn't reach TripIt. Check your connection and try again.";
 
@@ -47,24 +49,33 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     body = JSON.stringify(options.body);
   }
 
+  const timeout = body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   let response: Response;
+  let json: unknown;
   try {
     response = await fetch(url, {
       method: options.method ?? "GET",
       headers,
       body,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeout),
     });
+    if (!response.ok) throw await toApiError(response);
+    if (response.status === 204) return undefined as T;
+    // Reading the body can still time out, be cut off or be invalid JSON: same error path as fetch.
+    json = await response.json();
   } catch (error) {
+    if (error instanceof ApiError) throw error;
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-    throw new ApiError(timedOut ? 504 : 503, {
-      code: timedOut ? "timeout" : "network",
-      message: timedOut ? "TripIt took too long to answer. Please try again." : UNREACHABLE_MESSAGE,
+    const badBody = error instanceof SyntaxError;
+    throw new ApiError(timedOut ? 504 : badBody ? 502 : 503, {
+      code: timedOut ? "timeout" : badBody ? "invalid_response" : "network",
+      message: timedOut
+        ? "TripIt took too long to answer. Please try again."
+        : badBody
+          ? "Something went wrong. Please try again."
+          : UNREACHABLE_MESSAGE,
     });
   }
-  if (!response.ok) throw await toApiError(response);
-  if (response.status === 204) return undefined as T;
-  const json: unknown = await response.json();
   if (!options.schema) return json as T;
   const parsed = options.schema.safeParse(json);
   if (!parsed.success) {

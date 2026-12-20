@@ -45,7 +45,12 @@ export const tripSummarySchema = z.object({
   seats,
 });
 
-const discountRule = z.object({ kind: z.enum(["percent", "fixed"]), value: z.number().nonnegative() });
+/** Fixed discounts are integer piastres; percentages are 0..100, so a price can never go negative. */
+const discountRule = z
+  .object({ kind: z.enum(["percent", "fixed"]), value: z.number().nonnegative() })
+  .refine((rule) => (rule.kind === "fixed" ? Number.isInteger(rule.value) : rule.value <= 100), {
+    message: "Fixed discounts are integer piastres; percentages are at most 100.",
+  });
 
 const lateFee = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("none") }),
@@ -83,7 +88,12 @@ export const tripSchema = tripSummarySchema.extend({
   ),
   discounts: z.object({
     payInFull: discountRule.nullable(),
-    sibling: discountRule.extend({ stacksWithPayInFull: z.boolean() }).nullable(),
+    sibling: z
+      .object({ kind: z.enum(["percent", "fixed"]), value: z.number().nonnegative(), stacksWithPayInFull: z.boolean() })
+      .refine((rule) => (rule.kind === "fixed" ? Number.isInteger(rule.value) : rule.value <= 100), {
+        message: "Fixed discounts are integer piastres; percentages are at most 100.",
+      })
+      .nullable(),
   }),
   addons: z.array(
     z.object({ id: z.string(), name: z.string(), description: z.string().optional(), price: piastres }),

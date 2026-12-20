@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 test.describe("trips catalog (WEB-20..26)", () => {
   test("cards are in the first HTML, school code unlocks school trips", async ({ page, request }) => {
     const html = await (await request.get("/trips")).text();
-    expect(html).toContain("Sokhna Sea Days");
+    // A rendered card link, not just the name inside serialized props.
+    expect(html).toMatch(/<a[^>]+href="\/trips\/sokhna-sea-days"[^>]*>Sokhna Sea Days<\/a>/);
 
     await page.goto("/trips");
     // WEB-23: no trip-count line ("12 trips") in the page header or above the grid.
@@ -106,5 +107,22 @@ test.describe("Plan a Trip (WEB-100..105)", () => {
     await send.click();
     await expect(page).toHaveURL(/\/plan-a-trip\/sent\?ref=req-/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Request sent");
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("sections that animate in are still visible", async ({ page }) => {
+    await page.goto("/");
+    const opacity = await page.locator("#films, #schools").first().evaluate((el) => {
+      let node: HTMLElement | null = el as HTMLElement;
+      let value = 1;
+      while (node) {
+        value *= Number(getComputedStyle(node).opacity);
+        node = node.parentElement;
+      }
+      return value;
+    });
+    expect(opacity).toBe(1);
   });
 });

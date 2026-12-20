@@ -24,9 +24,10 @@ test.describe("SEO (WEB-04)", () => {
 
   test("trip page has Event JSON-LD with the face price", async ({ page }) => {
     await page.goto("/trips/sokhna-sea-days");
-    const json = await page.locator('script[type="application/ld+json"]').first().textContent();
-    expect(json).toContain('"@type"');
-    expect(json).toContain("EGP");
+    const json = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent()) ?? "{}");
+    expect(json["@type"]).toBe("TouristTrip");
+    expect(json.offers).toMatchObject({ "@type": "Offer", price: "6400.00", priceCurrency: "EGP" });
+    expect(json.subjectOf["@type"]).toBe("Event");
   });
 
   test("robots.txt blocks private routes and sitemap lists only public trips", async ({ request }) => {

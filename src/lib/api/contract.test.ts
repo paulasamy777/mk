@@ -25,10 +25,14 @@ describe("mock API matches the response schemas", () => {
     expect(estimateRulesSchema.safeParse(await mockApi.plan.estimateRules()).success).toBe(true);
   });
 
-  it("rejects float money", () => {
-    const bad = { ...tripSchema.shape };
-    expect(bad).toBeTruthy();
-    expect(tripListSchema.safeParse([{ price: 10.5 }]).success).toBe(false);
+  it("rejects float money and impossible discounts", async () => {
+    const trip = await mockApi.trips.get("sokhna-sea-days");
+    expect(tripSchema.safeParse(trip).success).toBe(true);
+    expect(tripSchema.safeParse({ ...trip, price: trip.price + 0.5 }).success).toBe(false);
+    const percent = { ...trip, discounts: { ...trip.discounts, payInFull: { kind: "percent", value: 150 } } };
+    expect(tripSchema.safeParse(percent).success).toBe(false);
+    const fixed = { ...trip, discounts: { ...trip.discounts, payInFull: { kind: "fixed", value: 99.5 } } };
+    expect(tripSchema.safeParse(fixed).success).toBe(false);
   });
 });
 

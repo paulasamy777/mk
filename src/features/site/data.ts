@@ -83,7 +83,8 @@ export const isSchoolCodeFor = cache(async (code: string, schoolId: string | und
     const resolved = await api.trips.resolveCode(code);
     return resolved.schoolId === schoolId;
   } catch (error) {
-    if (isApiError(error) && error.status >= 400 && error.status < 500) return false;
+    // 429 (too many tries) is not a verdict on the code: let the Error State offer Retry.
+    if (isApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 429) return false;
     throw error;
   }
 });

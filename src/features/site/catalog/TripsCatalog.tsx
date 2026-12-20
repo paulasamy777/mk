@@ -56,7 +56,8 @@ export function TripsCatalog({ initialSchoolCode, initialDestination = null, ini
     queryKey: queryKeys.trips.resolveCode(schoolCode ?? ""),
     queryFn: () => api.trips.resolveCode(schoolCode ?? ""),
     enabled: Boolean(schoolCode),
-    staleTime: Infinity,
+    // Re-checked every 5 minutes, so a code the school rotates stops working without a reload.
+    staleTime: 5 * 60_000,
   });
   const unlockedCode = schoolCode && resolved.isSuccess ? schoolCode : undefined;
 
@@ -64,6 +65,8 @@ export function TripsCatalog({ initialSchoolCode, initialDestination = null, ini
     queryKey: queryKeys.trips.list(unlockedCode),
     queryFn: () => api.trips.list(unlockedCode ? { school: unlockedCode } : undefined),
     initialData: unlockedCode ? undefined : (initialTrips ?? undefined),
+    // The server list may come from an aged cache entry: show it at once, then refresh it in the background.
+    initialDataUpdatedAt: 0,
     // Keep the public cards on screen while an unlocked list loads, but never carry a school's
     // trips over to another code or to the public list.
     placeholderData: (previous, previousQuery) =>
