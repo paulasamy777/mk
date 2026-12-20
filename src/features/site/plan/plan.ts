@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { CAIRO_TIME_ZONE } from "@/lib/format";
-import type { Destination, EstimateInput, EstimateRule } from "@/types";
+import { CAIRO_TIME_ZONE, egpToPiastres } from "@/lib/format";
+import { egyptianPhoneSchema, emailSchema } from "@/lib/validation/common";
+import type { Destination, EstimateInput, EstimateRule, PlanRequestInput } from "@/types";
 import { SOMEWHERE_ELSE } from "@/types";
 import type { PlanDraft, PlanStep } from "./planStore";
 
@@ -137,7 +138,12 @@ export function stepSummary(step: PlanStep, draft: PlanDraft, destinations: Dest
     case 3:
       return groupLabel(draft) + (draft.grade ? ` · ${draft.grade}` : "");
     case 4:
-      return draft.budgetPerStudent ? `Budget EGP ${draft.budgetPerStudent} per student` : "No budget set";
+      return [
+        draft.budgetPerStudent ? `Budget EGP ${Number(draft.budgetPerStudent).toLocaleString("en-US")} per student` : "No budget set",
+        draft.extraIds.length > 0 ? `${draft.extraIds.length} ${draft.extraIds.length === 1 ? "extra" : "extras"}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
     case 5:
       return draft.contactName.trim();
   }
@@ -169,4 +175,53 @@ export function estimateInput(draft: PlanDraft): EstimateInput | null {
 export function extrasFor(rules: EstimateRule[], destinationId: string | null): EstimateRule["extras"] {
   if (!destinationId) return [];
   return rules.find((r) => r.destinationId === destinationId)?.extras ?? [];
+}
+
+export const BUDGET_MAX_EGP = 1_000_000;
+
+export const budgetStepSchema = z.object({
+  budgetPerStudent: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d+$/.test(v), "Use whole pounds, numbers only.")
+    .refine((v) => v === "" || (Number(v) >= 1 && Number(v) <= BUDGET_MAX_EGP), "Enter a realistic amount."),
+});
+
+export const detailsStepSchema = z.object({
+  contactName: z.string().trim().min(2, "Enter your full name.").max(80),
+  contactRole: z.string().trim().min(2, "Tell us your role, for example teacher or coordinator.").max(60),
+  contactEmail: emailSchema,
+  contactPhone: egyptianPhoneSchema,
+  notes: z.string().trim().max(1000, "Keep notes under 1,000 characters."),
+});
+
+/**
+ * POST /plan-requests body (WEB-103). Teachers and grade aren't API fields yet, so they are added
+ * to the notes for the planner. The budget is sent as integer piastres, like every amount (golden rule 5).
+ */
+export function buildPlanRequest(draft: PlanDraft): PlanRequestInput {
+  const somewhereElse = draft.destinationId === SOMEWHERE_ELSE;
+  const groupNote = [
+    draft.teachers > 0 ? `Teachers: ${draft.teachers}.` : null,
+    draft.grade ? `Grades: ${draft.grade}.` : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    school: [draft.schoolName.trim(), draft.schoolArea.trim()].filter(Boolean).join(", "),
+    destinationId: somewhereElse ? null : draft.destinationId,
+    customDestination: somewhereElse ? draft.customDestination.trim() : null,
+    preferredMonth: draft.month ?? NOT_SURE_MONTH,
+    days: draft.days ?? 1,
+    groupSize: draft.students,
+    budgetPerStudent: draft.budgetPerStudent ? egpToPiastres(Number(draft.budgetPerStudent)) : null,
+    extraIds: somewhereElse ? [] : draft.extraIds,
+    contact: {
+      name: draft.contactName.trim(),
+      role: draft.contactRole.trim(),
+      email: draft.contactEmail.trim(),
+      phone: draft.contactPhone.trim(),
+    },
+    notes: [draft.notes.trim(), groupNote].filter(Boolean).join("\n\n"),
+  };
 }

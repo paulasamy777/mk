@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import type { Destination } from "@/types";
+import { BudgetStep } from "./BudgetStep";
+import { DetailsStep } from "./DetailsStep";
 import { EstimateBar, EstimatePanel } from "./EstimatePanel";
 import { GroupStep } from "./GroupStep";
 import { PLAN_STEPS, stepSummary, type MonthOption } from "./plan";
@@ -28,8 +30,8 @@ export function PlanTrip({ destinations, months }: PlanTripProps) {
     1: <SchoolStep />,
     2: <WhereWhenStep destinations={destinations} months={months} />,
     3: <GroupStep />,
-    4: <p className="text-muted">Budget and extras are coming next.</p>,
-    5: <p className="text-muted">Your details are coming next.</p>,
+    4: <BudgetStep />,
+    5: <DetailsStep destinations={destinations} months={months} />,
   };
 
   const statusOf = (n: PlanStep): StepStatus => {
