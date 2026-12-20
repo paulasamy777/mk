@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -98,14 +98,10 @@ function StatusCard({
  */
 export function PaymentReturn({ paymentId }: { paymentId: string | null }) {
   const router = useRouter();
-  // Rendered only in the browser (inside RequireAuth), so sessionStorage can be read on the first render.
-  const [context] = useState<PaymentContext | null>(() => (paymentId ? readPaymentContext(paymentId) : null));
+  // Rendered only in the browser (inside RequireAuth), so sessionStorage can be read while rendering.
+  // Follows `paymentId`, so a retry can never use another payment's booking.
+  const context = useMemo<PaymentContext | null>(() => (paymentId ? readPaymentContext(paymentId) : null), [paymentId]);
   const payment = usePayment();
-
-  useEffect(() => {
-    // The attempt is over whatever happened: "Try again" must send a new Idempotency-Key.
-    forgetAttemptKeys();
-  }, [paymentId]);
 
   const status = useQuery({
     queryKey: queryKeys.payments.status(paymentId ?? "none"),
@@ -114,6 +110,12 @@ export function PaymentReturn({ paymentId }: { paymentId: string | null }) {
     refetchInterval: (query) => (query.state.data?.status === "pending" ? POLL_MS : false),
     refetchIntervalInBackground: false,
   });
+
+  // Only a final answer ends the attempt. While pending, the key is kept so a retry can't create a second payment.
+  const finished = status.data?.status === "paid" || status.data?.status === "failed";
+  useEffect(() => {
+    if (finished) forgetAttemptKeys();
+  }, [finished]);
 
   const paidCode = status.data?.status === "paid" ? status.data.bookingCode : null;
   useEffect(() => {

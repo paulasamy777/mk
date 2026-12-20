@@ -13,7 +13,8 @@ export default async function BookingPage({ params }: Props) {
   const { code } = await params;
   return (
     <RequireAuth>
-      <BoardingPass code={decodeURIComponent(code).toUpperCase()} />
+      {/* Next.js has already decoded the segment. */}
+      <BoardingPass code={code.toUpperCase()} />
     </RequireAuth>
   );
 }

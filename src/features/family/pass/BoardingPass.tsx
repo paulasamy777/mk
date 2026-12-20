@@ -129,6 +129,9 @@ export function BoardingPass({ code }: { code: string }) {
   const booking = useQuery({
     queryKey: queryKeys.bookings.byCode(code),
     queryFn: () => api.bookings.byCode(code as BookingCode),
+    // Paid state changes on the server (webhook): always ask again when the pass opens.
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const trip = useQuery({
     queryKey: queryKeys.trips.detail(booking.data?.tripSlug ?? "none"),

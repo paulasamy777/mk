@@ -14,7 +14,8 @@ export default async function MyTripsPage({ searchParams }: Props) {
   const bookingId = (Array.isArray(booking) ? booking[0] : booking)?.trim() || null;
   return (
     <RequireAuth>
-      <MyTrips bookingId={bookingId} />
+      {/* Keyed by the booking in the URL, so a new ?booking= also resets the Upcoming/Past choice. */}
+      <MyTrips key={bookingId ?? "none"} bookingId={bookingId} />
     </RequireAuth>
   );
 }

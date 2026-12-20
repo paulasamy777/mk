@@ -14,7 +14,9 @@ import { env } from "@/lib/env";
 export function WalletButtons({ bookingId }: { bookingId: string }) {
   const site = useQuery({ queryKey: queryKeys.site, queryFn: api.site.get, enabled: features.walletPasses });
   if (!features.walletPasses || !site.data) return null;
-  const { apple, google } = site.data.wallet;
+  // An older /site without `wallet` just means "not configured".
+  const apple = site.data.wallet?.apple ?? false;
+  const google = site.data.wallet?.google ?? false;
   if (!apple && !google) return null;
   const base = `${env.apiUrl}/me/trips/${encodeURIComponent(bookingId)}/wallet`;
   return (

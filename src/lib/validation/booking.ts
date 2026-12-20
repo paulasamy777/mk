@@ -6,6 +6,12 @@ function cairoToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
 }
 
+/** "2020-02-31" has the right shape but is not a day on the calendar. */
+function isRealDate(value: string): boolean {
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 const schoolRefSchema = z.object({ id: z.string(), name: z.string() });
 
 /** WEB-50 step 1, the fields every traveller has. */
@@ -19,6 +25,7 @@ const travellerBaseSchema = z.object({
   dateOfBirth: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the date of birth.")
+    .refine(isRealDate, "Check the date of birth.")
     .refine((value) => value < cairoToday(), "Check the date of birth."),
   gender: z.enum(["male", "female"], { message: "Choose one." }),
   nationality: z.string().trim().min(1, "Enter the nationality."),

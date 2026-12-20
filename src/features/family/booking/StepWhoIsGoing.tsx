@@ -95,7 +95,15 @@ export function StepWhoIsGoing({
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-    onContinue(travellers.map((t) => ({ ...t, idNumber: t.idNumber.replace(/\s/g, ""), fullName: t.fullName.trim() })));
+    onContinue(
+      travellers.map((t) => ({
+        ...t,
+        idNumber: t.idNumber.replace(/\s/g, ""),
+        fullName: t.fullName.trim(),
+        email: t.email.trim(),
+        nationality: t.nationality.trim(),
+      })),
+    );
   }
 
   return (
@@ -206,7 +214,8 @@ export function StepWhoIsGoing({
       <div>
         <button
           type="button"
-          onClick={() => setTravellers((list) => [...list, blankTraveller(schoolTrip ? school : null, accountEmail)])}
+          // Siblings start with an empty email: the booker's address is only a default for the first traveller.
+          onClick={() => setTravellers((list) => [...list, blankTraveller(schoolTrip ? school : null)])}
           className="inline-flex items-center gap-1.5 font-semibold text-yellow underline-offset-4 hover:underline"
         >
           <Plus aria-hidden="true" className="size-4" />

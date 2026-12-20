@@ -16,6 +16,23 @@ export interface PaymentContext {
 
 const PREFIX = "tripit-pay-ctx:";
 
+/** Stored data is untrusted (edited, old format): anything that doesn't match exactly is ignored. */
+function isPaymentContext(value: unknown): value is PaymentContext {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.bookingId === "string" &&
+    typeof v.bookingCode === "string" &&
+    /^TP-\d+$/.test(v.bookingCode) &&
+    typeof v.tripName === "string" &&
+    (v.tripSlug === null || typeof v.tripSlug === "string") &&
+    (v.settle === "next" || v.settle === "balance") &&
+    typeof v.amount === "number" &&
+    Number.isInteger(v.amount) &&
+    v.amount > 0
+  );
+}
+
 export function savePaymentContext(paymentId: string, context: PaymentContext): void {
   try {
     sessionStorage.setItem(`${PREFIX}${paymentId}`, JSON.stringify(context));
@@ -27,7 +44,9 @@ export function savePaymentContext(paymentId: string, context: PaymentContext): 
 export function readPaymentContext(paymentId: string): PaymentContext | null {
   try {
     const raw = sessionStorage.getItem(`${PREFIX}${paymentId}`);
-    return raw ? (JSON.parse(raw) as PaymentContext) : null;
+    if (!raw) return null;
+    const value: unknown = JSON.parse(raw);
+    return isPaymentContext(value) ? value : null;
   } catch {
     return null;
   }

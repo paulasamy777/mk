@@ -79,8 +79,12 @@ export function MyTrips({ bookingId }: { bookingId: string | null }) {
   const groups = useMemo(() => {
     const all = trips.data ?? [];
     const at = now ?? 0;
-    const upcoming = all.filter((b) => isUpcoming(b, at)).sort((a, b) => a.departureAt.localeCompare(b.departureAt));
-    const past = all.filter((b) => !isUpcoming(b, at)).sort((a, b) => b.departureAt.localeCompare(a.departureAt));
+    const upcoming = all
+      .filter((b) => isUpcoming(b, at))
+      .sort((a, b) => Date.parse(a.departureAt) - Date.parse(b.departureAt));
+    const past = all
+      .filter((b) => !isUpcoming(b, at))
+      .sort((a, b) => Date.parse(b.departureAt) - Date.parse(a.departureAt));
     return { upcoming, past };
   }, [trips.data, now]);
 
