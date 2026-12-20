@@ -23,7 +23,7 @@ export function SchoolsProof({ schools }: { schools: SchoolRef[] }) {
             &ldquo;Parents knew every payment date before we left.&rdquo;
           </blockquote>
           <figcaption className="mt-6">
-            <span className="flex gap-1 text-yellow" aria-label="5 out of 5 stars">
+            <span role="img" className="flex gap-1 text-yellow" aria-label="5 out of 5 stars">
               {Array.from({ length: 5 }, (_, i) => (
                 <Star key={i} aria-hidden="true" className="size-5 fill-current" />
               ))}

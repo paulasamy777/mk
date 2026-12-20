@@ -35,7 +35,7 @@ export function CatalogFilters({ filters, onChange, months, destinationName, sch
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <TypeSwitch value={filters.type} onChange={(type) => set({ type })} />
 
         <div className="flex min-w-0 items-start gap-3">

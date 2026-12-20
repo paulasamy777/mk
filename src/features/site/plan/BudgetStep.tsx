@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import { formatEgpFromPiastres } from "@/lib/format";
 import { SOMEWHERE_ELSE } from "@/types";
-import { budgetStepSchema, extrasFor, validate, type FieldErrors } from "./plan";
+import { budgetGroupTotalHint, budgetStepSchema, extrasFor, validate, type FieldErrors } from "./plan";
 import { usePlanStore } from "./planStore";
 import { StepActions } from "./StepCard";
 import { useEstimateRules } from "./useEstimate";
@@ -33,7 +33,7 @@ export function BudgetStep() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-8">
       <Input
-        label="Budget per student (optional)"
+        label="Budget per student, in EGP (optional)"
         name="budgetPerStudent"
         inputMode="numeric"
         autoComplete="off"
@@ -41,8 +41,8 @@ export function BudgetStep() {
         value={draft.budgetPerStudent}
         onChange={(e) => update({ budgetPerStudent: e.target.value.replace(/[^\d]/g, "") })}
         error={errors.budgetPerStudent}
-        hint="In Egyptian pounds. It helps the planner shape the quote."
-        className="max-w-xs"
+        hint={budgetGroupTotalHint(draft) ?? "Per student, in Egyptian pounds. It helps the planner shape the quote."}
+        className="max-w-sm"
       />
 
       <fieldset className="min-w-0">

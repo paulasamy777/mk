@@ -22,6 +22,7 @@ import {
   type FieldErrors,
   type MonthOption,
 } from "./plan";
+import { keyForPayload } from "./idempotency";
 import { usePlanStore, type PlanDraft, type PlanStep } from "./planStore";
 import { StepActions } from "./StepCard";
 import { useLiveEstimate } from "./useEstimate";
@@ -50,8 +51,15 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
   // API field errors that have no input on this step: shown as one general message.
   const [unmappedError, setUnmappedError] = useState(false);
 
+
   const submitRequest = useMutation({
-    mutationFn: () => api.plan.submit(buildPlanRequest(draft)),
+    mutationFn: () => {
+      const payload = buildPlanRequest(draft);
+      // Idempotency-Key for these answers; reused while they stay the same, even after leaving this step.
+      const keyed = keyForPayload(usePlanStore.getState().submitKey, payload);
+      usePlanStore.getState().setSubmitKey(keyed);
+      return api.plan.submit(payload, { idempotencyKey: keyed.key });
+    },
     onSuccess: ({ requestId }) => {
       // The sent page clears the draft once it shows, so the form never flashes back to step 1 first.
       router.push(`/plan-a-trip/sent?ref=${encodeURIComponent(requestId)}`);
@@ -78,8 +86,9 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    // Enter can still submit while the button is disabled: never send the same request twice.
-    if (submitRequest.isPending) return;
+    // Enter can still submit while the button is disabled, and the form stays on screen for a moment
+    // after success while the sent page loads: never send the same request twice.
+    if (submitRequest.isPending || submitRequest.isSuccess) return;
     // An earlier answer may have been edited after its step was finished: check every step,
     // and send the family back to the first one that needs fixing.
     const earlier: Array<[PlanStep, Parameters<typeof validate>[0]]> = [
@@ -134,7 +143,8 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
     },
   ];
 
-  const pending = submitRequest.isPending;
+  // Locked while sending and after success (until the sent page replaces this form).
+  const pending = submitRequest.isPending || submitRequest.isSuccess;
   const generalError =
     submitRequest.isError && (unmappedError || Object.keys(errors).length === 0)
       ? getErrorMessage(submitRequest.error)
@@ -230,7 +240,7 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
         </p>
       ) : null}
 
-      <StepActions onBack={pending ? undefined : back} continueLabel={pending ? "Sending…" : "Send request"} pending={pending} />
+      <StepActions onBack={pending ? undefined : back} continueLabel={submitRequest.isSuccess ? "Sent" : pending ? "Sending…" : "Send request"} pending={pending} />
     </form>
   );
 }

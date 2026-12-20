@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -79,7 +80,17 @@ export function StepCard({
           </button>
         ) : null}
       </div>
-      {status === "current" ? <div className="mt-6">{children}</div> : null}
+      {status === "current" ? (
+        // WEB-03: the opened step's questions fade up into place (transform/opacity only, no layout jump).
+        <motion.div
+          className="mt-6"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {children}
+        </motion.div>
+      ) : null}
     </section>
   );
 }

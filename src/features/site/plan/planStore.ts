@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import type { SOMEWHERE_ELSE } from "@/types";
+import type { KeyedPayload } from "./idempotency";
 
 /**
  * Plan a Trip draft (WEB-100). One Zustand store so the stepper, the live estimate panel and
@@ -58,6 +59,9 @@ interface PlanState {
   /** Highest step reached, so finished steps show "Edit" and later ones stay locked. */
   furthest: PlanStep;
   draft: PlanDraft;
+  /** Idempotency-Key of the last submit attempt. Kept here so leaving step 5 and coming back reuses it. */
+  submitKey: KeyedPayload | null;
+  setSubmitKey: (key: KeyedPayload) => void;
   update: (patch: Partial<PlanDraft>) => void;
   toggleExtra: (id: string) => void;
   goTo: (step: PlanStep) => void;
@@ -70,6 +74,8 @@ export const usePlanStore = create<PlanState>((set) => ({
   step: 1,
   furthest: 1,
   draft: initialPlanDraft,
+  submitKey: null,
+  setSubmitKey: (submitKey) => set({ submitKey }),
   update: (patch) => set((s) => ({ draft: { ...s.draft, ...patch } })),
   toggleExtra: (id) =>
     set((s) => ({
@@ -87,5 +93,5 @@ export const usePlanStore = create<PlanState>((set) => ({
       return { step, furthest: Math.max(s.furthest, step) as PlanStep };
     }),
   back: () => set((s) => ({ step: Math.max(1, s.step - 1) as PlanStep })),
-  reset: () => set({ step: 1, furthest: 1, draft: initialPlanDraft }),
+  reset: () => set({ step: 1, furthest: 1, draft: initialPlanDraft, submitKey: null }),
 }));

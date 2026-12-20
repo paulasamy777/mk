@@ -1,7 +1,8 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { CACHE_TAG_PATTERN } from "@/features/site/seo/cache-tags";
+import { verifyRevalidateSignature } from "@/features/site/seo/revalidate-signature";
+import { getServerEnv } from "@/lib/env.server";
 
 /**
  * Owner: Dev A. WEB-05: the API calls this when public content changes
@@ -17,7 +18,6 @@ import { CACHE_TAG_PATTERN } from "@/features/site/seo/cache-tags";
  * visitor gets the cached page while a fresh one is built in the background.
  */
 
-const MAX_AGE_SECONDS = 5 * 60;
 const MAX_BODY_BYTES = 8 * 1024;
 
 const bodySchema = z.object({
@@ -48,22 +48,8 @@ async function readBodyWithLimit(request: Request, limit: number): Promise<strin
   return Buffer.concat(chunks).toString("utf8");
 }
 
-function isFresh(timestamp: string): boolean {
-  if (!/^\d{1,12}$/.test(timestamp)) return false;
-  const age = Math.abs(Date.now() / 1000 - Number(timestamp));
-  return age <= MAX_AGE_SECONDS;
-}
-
-function isValidSignature(secret: string, payload: string, header: string): boolean {
-  const expected = `sha256=${createHmac("sha256", secret).update(payload).digest("hex")}`;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(header);
-  // timingSafeEqual needs equal lengths; comparing lengths first leaks nothing useful.
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export async function POST(request: Request) {
-  const secret = process.env.REVALIDATE_SECRET;
+  const secret = getServerEnv().REVALIDATE_SECRET;
   if (!secret) {
     return errorResponse(503, "not_configured", "Revalidation is not configured.");
   }
@@ -80,7 +66,7 @@ export async function POST(request: Request) {
   if (raw === null) {
     return errorResponse(413, "too_large", "Request body is too large.");
   }
-  if (!isFresh(timestamp) || !isValidSignature(secret, `${timestamp}.${raw}`, signature)) {
+  if (!verifyRevalidateSignature(secret, timestamp, raw, signature)) {
     return errorResponse(401, "invalid_signature", "Signature is missing, invalid or expired.");
   }
 

@@ -3,11 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ButtonLink } from "@/components/ui/Button";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { FadeIn, staggerDelay } from "@/components/motion/FadeIn";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { api, getErrorMessage, queryKeys } from "@/lib/api";
+import type { TripSummary } from "@/types";
 import {
   applyFilters,
   DEFAULT_FILTERS,
@@ -28,9 +29,16 @@ interface TripsCatalogProps {
   initialSchoolCode: string | null;
   /** `?destination=<id>` from a home destination tile. */
   initialDestination?: string | null;
+  /**
+   * The public list, loaded on the server through the tagged cache (WEB-05). It puts real cards
+   * in the first HTML (search engines, slow phones) and keeps the last good list on screen if
+   * the API is down. null when the server had nothing: the browser then loads it and shows the
+   * Error State with Retry if that fails too. Never sample data.
+   */
+  initialTrips?: TripSummary[] | null;
 }
 
-export function TripsCatalog({ initialSchoolCode, initialDestination = null }: TripsCatalogProps) {
+export function TripsCatalog({ initialSchoolCode, initialDestination = null, initialTrips = null }: TripsCatalogProps) {
   const router = useRouter();
   const pathname = usePathname();
   const normalizedInitial = initialSchoolCode?.trim().toUpperCase() || null;
@@ -45,16 +53,20 @@ export function TripsCatalog({ initialSchoolCode, initialDestination = null }: T
 
   // WEB-22: a code is checked with POST /trips/resolve-code before any school trip is shown.
   const resolved = useQuery({
-    queryKey: [...queryKeys.trips.all, "resolve-code", schoolCode ?? ""],
+    queryKey: queryKeys.trips.resolveCode(schoolCode ?? ""),
     queryFn: () => api.trips.resolveCode(schoolCode ?? ""),
     enabled: Boolean(schoolCode),
-    staleTime: Infinity,
+    // Re-checked every 5 minutes, so a code the school rotates stops working without a reload.
+    staleTime: 5 * 60_000,
   });
   const unlockedCode = schoolCode && resolved.isSuccess ? schoolCode : undefined;
 
   const trips = useQuery({
     queryKey: queryKeys.trips.list(unlockedCode),
     queryFn: () => api.trips.list(unlockedCode ? { school: unlockedCode } : undefined),
+    initialData: unlockedCode ? undefined : (initialTrips ?? undefined),
+    // The server list may come from an aged cache entry: show it at once, then refresh it in the background.
+    initialDataUpdatedAt: 0,
     // Keep the public cards on screen while an unlocked list loads, but never carry a school's
     // trips over to another code or to the public list.
     placeholderData: (previous, previousQuery) =>
@@ -151,7 +163,10 @@ export function TripsCatalog({ initialSchoolCode, initialDestination = null }: T
               <ul className="mt-8 grid auto-rows-fr grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
                 {visible.map((trip, index) => (
                   <li key={trip.id} className="min-w-0">
-                    <TripCard trip={trip} schoolCode={unlockedCode ?? null} priority={index < 3} />
+                    {/* Cards rise in by row as they scroll into view (WEB-03); h-full keeps equal heights (WEB-21). */}
+                    <FadeIn className="h-full" delay={staggerDelay(index % 3)}>
+                      <TripCard trip={trip} schoolCode={unlockedCode ?? null} priority={index < 3} />
+                    </FadeIn>
                   </li>
                 ))}
               </ul>

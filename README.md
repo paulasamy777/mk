@@ -16,6 +16,9 @@ npm run dev
 
 Open http://localhost:3000. With `NEXT_PUBLIC_USE_MOCK=true` the site runs on in-repo mock data, no backend needed.
 
+Mock data is on by default in `npm run dev` and tests, and **off by default in production builds** (WEB-06). A demo
+deploy without the API must set `NEXT_PUBLIC_USE_MOCK=true` on purpose.
+
 If `npm run dev` gives Turbopack errors on your machine, use `npm run dev:webpack`.
 
 ## Scripts
@@ -25,9 +28,13 @@ If `npm run dev` gives Turbopack errors on your machine, use `npm run dev:webpac
 | `npm run dev` | Dev server |
 | `npm run dev:webpack` | Dev server with Webpack instead of Turbopack |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint, including golden-rule checks (installment spelling, no Ticket Tribe, no white on yellow) |
+| `npm run lint` | ESLint with zero warnings allowed, including golden-rule checks (installment spelling, hidden partner brand, no white on yellow, no `any`) |
+| `npm test` | Vitest unit tests (money, estimate, states, school gate, revalidate signature, API contract, golden rules) |
+| `npm run test:e2e` | Playwright: no overflow at 320/390/768/1024/1440, 16px inputs, axe, SEO, main flows. Build with `NEXT_PUBLIC_USE_MOCK=true` first and run `npx playwright install chromium` once |
 | `npm run build` | Production build |
-| `npm run check` | typecheck + lint + build, run before every PR |
+| `npm run check` | typecheck + lint + unit tests + build, run before every PR |
+
+How the Dev A part of the codebase fits together: **[DEV_A_ARCHITECTURE_REPORT.md](./DEV_A_ARCHITECTURE_REPORT.md)**.
 
 ## Mock data cheat sheet
 

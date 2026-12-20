@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import { motion } from "motion/react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
 import type { FaqEntry, FaqTab } from "@/types";
@@ -72,7 +73,12 @@ export function FaqTabs({ faq, initialTab = "parents" }: { faq: Record<FaqTab, F
         })}
       </div>
 
-      <div
+      <motion.div
+        // Re-mounts per tab so the new answers fade in (WEB-03). Opacity only: no layout shift.
+        key={active}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2 }}
         role="tabpanel"
         id={`${baseId}-panel`}
         aria-labelledby={`${baseId}-tab-${active}`}
@@ -101,7 +107,7 @@ export function FaqTabs({ faq, initialTab = "parents" }: { faq: Record<FaqTab, F
             ))}
           </ul>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

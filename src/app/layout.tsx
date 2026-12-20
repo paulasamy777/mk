@@ -48,6 +48,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // Dark only, English only (SRS 1.4, UX-01).
     <html lang="en" dir="ltr" className={`${familjen.variable} ${geist.variable} dark`}>
       <body className="flex min-h-dvh flex-col bg-ink font-sans text-text antialiased">
+        {/* WEB-03: entrance animations start hidden and need JavaScript to reveal; without it, show everything. */}
+        <noscript>
+          <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
         <Providers>
           <a
             href="#main"
