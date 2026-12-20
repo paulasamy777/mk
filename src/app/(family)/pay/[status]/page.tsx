@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RouteStub } from "@/components/layout/RouteStub";
+import { RequireAuth } from "@/features/family/auth/RequireAuth";
 
 // Owner: Dev B. PAY-08, PAY-09. Paymob browser return lands here; the webhook is the source of truth.
 const PAY_STATUSES = ["success", "failed", "pending"] as const;
@@ -20,13 +21,15 @@ export default async function PayReturnPage({ params }: Props) {
   const { status } = await params;
   if (!isPayReturnStatus(status)) notFound();
   return (
-    <RouteStub
-      title="Payment"
-      owner="Dev B"
-      route="/pay/[status]"
-      srs="PAY-08, PAY-09"
-      designs={["10-Payment-Return-Failed.jpg", "11-Payment-Return-Pending.jpg"]}
-      params={{ status }}
-    />
+    <RequireAuth>
+      <RouteStub
+        title="Payment"
+        owner="Dev B"
+        route="/pay/[status]"
+        srs="PAY-08, PAY-09"
+        designs={["10-Payment-Return-Failed.jpg", "11-Payment-Return-Pending.jpg"]}
+        params={{ status }}
+      />
+    </RequireAuth>
   );
 }

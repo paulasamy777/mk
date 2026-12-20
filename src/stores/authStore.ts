@@ -38,11 +38,19 @@ export const useAuthStore = create<AuthState>()(
       name: "tripit-auth",
       storage: createJSONStorage(() => localStorage),
       partialize: ({ token, account, returnTo }) => ({ token, account, returnTo }),
-      onRehydrateStorage: () => () => {
-        useAuthStore.setState({ hydrated: true });
-      },
     },
   ),
 );
+
+// Mark the store hydrated once localStorage has been read. This cannot live in
+// onRehydrateStorage: localStorage is synchronous, so that callback runs while
+// `useAuthStore` is still being created and the setState call is lost.
+// Server renders and the first client render both see `hydrated: false`
+// (zustand uses the initial state as the server snapshot), so there is no mismatch.
+if (typeof window !== "undefined") {
+  const markHydrated = () => useAuthStore.setState({ hydrated: true });
+  if (useAuthStore.persist.hasHydrated()) markHydrated();
+  else useAuthStore.persist.onFinishHydration(markHydrated);
+}
 
 export const selectIsSignedIn = (state: AuthState) => Boolean(state.token);
