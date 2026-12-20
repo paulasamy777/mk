@@ -21,7 +21,13 @@ interface BookingBoxProps {
  */
 export function BookingBox({ trip, whatsappUrl }: BookingBoxProps) {
   const offer = payInFullOffer(trip);
-  const plan = trip.paymentOptions.deposit ? trip.plans[0] : undefined;
+  const plans = trip.paymentOptions.deposit ? trip.plans : [];
+  // The box is a summary: show the plan with the smallest deposit and point to the rest.
+  const plan = plans.reduce<Trip["plans"][number] | undefined>(
+    (best, p) => (!best || p.deposit < best.deposit ? p : best),
+    undefined,
+  );
+  const otherPlans = plans.length - 1;
   const unit = priceUnitLabel(trip.priceUnit);
   const state = displayState(trip);
   const spots = state === "sold_out" || state === "closed" ? null : spotsLeftLabel(trip.seats);
@@ -71,6 +77,13 @@ export function BookingBox({ trip, whatsappUrl }: BookingBoxProps) {
               <span className="font-semibold">{formatEgpFromPiastres(plan.deposit)}</span>
               <span className="block text-muted">today</span>
             </span>
+          </li>
+        ) : null}
+        {otherPlans > 0 ? (
+          <li className="text-muted">
+            <a href="#payment" className="underline-offset-2 hover:text-text hover:underline">
+              {otherPlans === 1 ? "1 more installment plan" : `${otherPlans} more installment plans`} in Payment
+            </a>
           </li>
         ) : null}
       </ul>

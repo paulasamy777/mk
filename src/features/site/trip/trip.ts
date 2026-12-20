@@ -118,6 +118,12 @@ function refundLabel(percent: number): string {
  */
 export function refundRows(tiers: CancellationTier[], startDate: IsoDate): RefundRow[] {
   const sorted = [...tiers].sort((a, b) => b.minDaysBeforeDeparture - a.minDaysBeforeDeparture);
+  // A tier only covers cancellations at least N days out. If the smallest N is above zero, the days
+  // after it are covered by no tier, which means no refund: show that row so the policy has no gap.
+  const smallest = sorted[sorted.length - 1];
+  if (smallest && smallest.minDaysBeforeDeparture > 0) {
+    sorted.push({ ...smallest, minDaysBeforeDeparture: 0, refundPercent: 0 });
+  }
   return sorted.map((tier, index) => {
     const lastDay = shiftDate(startDate, -tier.minDaysBeforeDeparture);
     const previous = sorted[index - 1];
