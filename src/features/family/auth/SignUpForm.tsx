@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { api, getErrorMessage, isApiError } from "@/lib/api";
@@ -42,10 +42,12 @@ export function SignUpForm({ next }: { next: string | null }) {
   const router = useRouter();
   const hydrated = useAuthStore((s) => s.hydrated);
   const isSignedIn = useAuthStore(selectIsSignedIn);
+  // Set when this form signs the family in: its own redirect wins over the "already signed in" one.
+  const submitted = useRef(false);
 
   // Already signed in: never create a second account over the current session.
   useEffect(() => {
-    if (hydrated && isSignedIn) {
+    if (hydrated && isSignedIn && !submitted.current) {
       const { returnTo, setReturnTo } = useAuthStore.getState();
       setReturnTo(null);
       router.replace(safeNext(next) ?? safeNext(returnTo) ?? DEFAULT_AFTER_SIGN_IN);
@@ -55,7 +57,10 @@ export function SignUpForm({ next }: { next: string | null }) {
   const signUp = useMutation({
     mutationFn: api.auth.signUp,
     onSuccess: finish,
-    onError: (error) => setErrors(apiFieldErrors(error)),
+    onError: (error) => {
+      submitted.current = false;
+      setErrors(apiFieldErrors(error));
+    },
   });
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -80,6 +85,7 @@ export function SignUpForm({ next }: { next: string | null }) {
       return;
     }
     setErrors({});
+    submitted.current = true;
     signUp.mutate(parsed.data);
   }
 

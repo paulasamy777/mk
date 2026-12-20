@@ -49,8 +49,13 @@ export const useAuthStore = create<AuthState>()(
 // (zustand uses the initial state as the server snapshot), so there is no mismatch.
 if (typeof window !== "undefined") {
   const markHydrated = () => useAuthStore.setState({ hydrated: true });
-  if (useAuthStore.persist.hasHydrated()) markHydrated();
-  else useAuthStore.persist.onFinishHydration(markHydrated);
+  try {
+    if (useAuthStore.persist.hasHydrated()) markHydrated();
+    else useAuthStore.persist.onFinishHydration(markHydrated);
+  } catch {
+    // Storage blocked or unreadable: carry on signed out instead of waiting forever.
+    markHydrated();
+  }
 }
 
 export const selectIsSignedIn = (state: AuthState) => Boolean(state.token);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { queryKeys } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
+import { useBookingDraftStore } from "@/stores/bookingDraftStore";
 import type { AuthSession } from "@/types";
 import { DEFAULT_AFTER_SIGN_IN, safeNext } from "./returnTo";
 
@@ -19,9 +20,13 @@ export function useAfterAuthRedirect(next: string | null) {
   return useCallback(
     (session: AuthSession) => {
       const { setSession, setReturnTo, returnTo } = useAuthStore.getState();
+      // Nothing cached for a previous account may show for this one (trips, bookings, passes).
+      queryClient.clear();
+      // A booking draft started by another account is dropped; the same account keeps it (WEB-44).
+      const draft = useBookingDraftStore.getState();
+      if (draft.ownerId !== null && draft.ownerId !== session.account.id) draft.reset();
       setSession(session);
       queryClient.setQueryData(queryKeys.me.account, session.account);
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
       const destination = safeNext(next) ?? safeNext(returnTo) ?? DEFAULT_AFTER_SIGN_IN;
       setReturnTo(null);
       router.replace(destination);

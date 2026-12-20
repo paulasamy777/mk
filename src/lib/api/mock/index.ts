@@ -255,6 +255,9 @@ export const mockApi: TripItApi = {
         return fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." });
       }
       if (input.code === "999999") return tooManyTries();
+      if (!/^\d{6}$/.test(input.code)) {
+        return fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." });
+      }
       if (session.askIdLast4 && !/^\d{4}$/.test(input.idLast4 ?? "")) {
         return fail(400, "invalid", "Check the highlighted fields and try again.", {
           idLast4: "Enter the last 4 digits of your ID.",

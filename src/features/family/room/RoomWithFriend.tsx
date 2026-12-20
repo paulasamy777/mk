@@ -139,7 +139,9 @@ function StateBody({ room, booking }: { room: RoomMatch; booking: Booking }) {
         travellerId: booking.travellers[0]?.id ?? "",
         friendTravellerId: friend.travellerId,
       }),
-    onSuccess: (next) => {
+    onSuccess: async (next) => {
+      // A read that started before the pick must not put the old state back.
+      await queryClient.cancelQueries({ queryKey: queryKeys.me.trip(booking.id), exact: true });
       queryClient.setQueryData<Booking>(queryKeys.me.trip(booking.id), (current) =>
         current ? { ...current, room: next } : current,
       );
@@ -147,6 +149,7 @@ function StateBody({ room, booking }: { room: RoomMatch; booking: Booking }) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.me.trips, exact: true });
     },
   });
+  useUnauthorizedRedirect(pick.error);
   const shown = pick.data ?? room;
   const error = pick.isError ? <FormAlert>{getErrorMessage(pick.error)}</FormAlert> : null;
 
@@ -319,7 +322,7 @@ export function RoomWithFriend({ bookingId, mockState }: { bookingId: string | n
     body = (
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <Card className="sm:p-8">
-          <StateBody key={room.state} room={room} booking={booking} />
+          <StateBody key={`${booking.id}-${room.state}`} room={room} booking={booking} />
         </Card>
         <HowItWorks room={room} />
       </div>

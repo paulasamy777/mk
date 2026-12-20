@@ -53,6 +53,8 @@ interface BookingDraftState {
   paymentOption: PaymentOption | null;
   planId: string | null;
   booking: CreatedBookingRef | null;
+  /** Account that started this draft, so another account in the same tab never sees it. */
+  ownerId: string | null;
 
   start: (tripSlug: string, schoolCode?: string | null) => void;
   goToStep: (step: BookingStep) => void;
@@ -65,6 +67,7 @@ interface BookingDraftState {
   toggleAddon: (addonId: string) => void;
   setPayment: (paymentOption: PaymentOption, planId?: string | null) => void;
   setBooking: (booking: CreatedBookingRef | null) => void;
+  setOwner: (ownerId: string | null) => void;
   reset: () => void;
 }
 
@@ -80,6 +83,7 @@ const initialDraft = {
   paymentOption: null,
   planId: null,
   booking: null as CreatedBookingRef | null,
+  ownerId: null as string | null,
 };
 
 export const useBookingDraftStore = create<BookingDraftState>()(
@@ -118,6 +122,7 @@ export const useBookingDraftStore = create<BookingDraftState>()(
       setPayment: (paymentOption, planId = null) =>
         set({ paymentOption, planId: paymentOption === "full" ? null : planId }),
       setBooking: (booking) => set({ booking }),
+      setOwner: (ownerId) => set({ ownerId }),
       reset: () => set({ ...initialDraft }),
     }),
     {

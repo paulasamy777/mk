@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
+import { useBookingDraftStore } from "@/stores/bookingDraftStore";
 
 /** Signs out on the API (best effort), clears the stored session and cached family data. */
 export function useSignOut() {
@@ -20,7 +21,8 @@ export function useSignOut() {
       // The local session is cleared either way.
     } finally {
       useAuthStore.getState().clear();
-      queryClient.removeQueries({ queryKey: ["me"] });
+      useBookingDraftStore.getState().reset();
+      queryClient.clear();
       setPending(false);
       router.replace("/");
     }

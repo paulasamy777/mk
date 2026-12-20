@@ -1,7 +1,7 @@
 import { CalendarDays, Check, FileText, Heart, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { formatCairoDate, formatEgpFromPiastres } from "@/lib/format";
-import type { Booking } from "@/types";
+import type { Booking, RoomMatchState } from "@/types";
 
 interface NextItem {
   icon: LucideIcon;
@@ -11,6 +11,15 @@ interface NextItem {
   action: string;
   done?: boolean;
 }
+
+const ROOM_NEXT: Record<RoomMatchState, (opens: string | null) => string> = {
+  not_open: (opens) => (opens ? `Opens ${formatCairoDate(opens)} in My trips.` : "Opens later in My trips."),
+  open: () => "Pick a friend to share a room with in My trips.",
+  declined: () => "Your friend matched with someone else. Pick again in My trips.",
+  pending: () => "Waiting for your friend to pick you back.",
+  matched: () => "You're sharing a room with your friend.",
+  closed: () => "Picks are closed.",
+};
 
 /** Links into My trips for one booking. */
 export const manageHref = (booking: Pick<Booking, "id">) => `/my?booking=${encodeURIComponent(booking.id)}`;
@@ -45,10 +54,7 @@ export function whatsNextItems(booking: Booking): NextItem[] {
     items.push({
       icon: Heart,
       title: "Room with a friend",
-      detail:
-        booking.room.state === "not_open" && opens
-          ? `Opens ${formatCairoDate(opens)} in My trips.`
-          : "Pick a friend to share a room with in My trips.",
+      detail: ROOM_NEXT[booking.room.state](opens),
       href: roomHref(booking),
       action: "How it works",
     });

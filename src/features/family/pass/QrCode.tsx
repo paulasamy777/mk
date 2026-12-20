@@ -6,7 +6,8 @@ import { encodeQr } from "./qrEncoder";
 export function QrCode({ value, label, className }: { value: string; label: string; className?: string }) {
   const { size, path } = useMemo(() => {
     const modules = encodeQr(value);
-    const quiet = 2;
+    // The standard quiet zone is 4 modules; some scanners reject less.
+    const quiet = 4;
     let d = "";
     modules.forEach((row, y) =>
       row.forEach((dark, x) => {
