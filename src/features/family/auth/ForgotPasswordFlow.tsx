@@ -7,18 +7,15 @@ import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { api, getErrorMessage, isApiError } from "@/lib/api";
-import {
-  newPasswordWithCodeSchema,
-  recoveryIdentifierSchema,
-  type RecoveryIdentifier,
-} from "@/lib/validation/auth";
+import { newPasswordWithCodeSchema, recoveryIdentifierSchema, type RecoveryIdentifier } from "@/lib/validation/auth";
 import { FormAlert } from "../forms/FormAlert";
 import { apiFieldErrors, hasFieldErrors, zodFieldErrors, type FieldErrors } from "../forms/fieldErrors";
 import { AuthShell } from "./AuthShell";
 import { withNext } from "./returnTo";
 import { useResendCooldown } from "./useResendCooldown";
 
-type Step = { name: "start" } | { name: "code"; target: RecoveryIdentifier } | { name: "done"; target: RecoveryIdentifier };
+type Step =
+  { name: "start" } | { name: "code"; target: RecoveryIdentifier } | { name: "done"; target: RecoveryIdentifier };
 
 const isTooManyTries = (error: unknown) => isApiError(error) && error.status === 429;
 
@@ -157,8 +154,8 @@ function CodeStep({
     },
   });
 
-  // Too many wrong codes: this code is locked, so only a new code helps.
-  const locked = isTooManyTries(confirm.error);
+  // Too many wrong codes (or too many resends): only a new code helps.
+  const locked = isTooManyTries(confirm.error) || isTooManyTries(resend.error);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -176,8 +173,7 @@ function CodeStep({
   const sentTo =
     target.kind === "email" ? (
       <>
-        We sent a 6-digit code to <span className="break-all text-text">{target.value}</span>. It works for 15
-        minutes.
+        We sent a 6-digit code to <span className="break-all text-text">{target.value}</span>. It works for 15 minutes.
       </>
     ) : (
       <>
@@ -204,11 +200,10 @@ function CodeStep({
           name="code"
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={7}
           value={code}
           onChange={(event) => setCode(event.target.value)}
           error={errors.code}
-          disabled={locked}
+          disabled={locked || confirm.isPending}
           required
         />
         <Input
@@ -220,7 +215,7 @@ function CodeStep({
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}
           hint="At least 8 characters"
-          disabled={locked}
+          disabled={locked || confirm.isPending}
           required
         />
         <Button type="submit" size="lg" className="w-full" disabled={confirm.isPending || locked}>
@@ -230,12 +225,18 @@ function CodeStep({
           <button
             type="button"
             onClick={() => resend.mutate()}
-            disabled={!cooldown.ready || resend.isPending}
+            disabled={!cooldown.ready || resend.isPending || confirm.isPending}
             className="font-semibold text-text underline-offset-4 hover:underline disabled:text-muted disabled:no-underline"
           >
             {resend.isPending ? "Sending…" : cooldown.ready ? "Resend code" : `Resend code in ${cooldown.left}s`}
           </button>
-          <button type="button" onClick={onBack} className="text-muted underline-offset-4 hover:text-text hover:underline">
+          <button
+            type="button"
+            onClick={onBack}
+            // Leaving while a confirmation is pending would let its late result change the page.
+            disabled={confirm.isPending}
+            className="text-muted underline-offset-4 hover:text-text hover:underline disabled:no-underline"
+          >
             Use a different email or phone
           </button>
         </div>
