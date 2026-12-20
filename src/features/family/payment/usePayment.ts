@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { BookingCode, PaySettle, Piastres } from "@/types";
 import { attemptKey } from "./idempotency";
+import { savePaymentContext } from "./paymentContext";
 
 export interface Handoff {
   redirectUrl: string;
@@ -13,10 +14,11 @@ export interface Handoff {
   tripName: string;
 }
 
-interface PayRequest {
+export interface PayRequest {
   bookingId: string;
   bookingCode: BookingCode;
   tripName: string;
+  tripSlug?: string | null;
   settle: PaySettle;
   amount: Piastres;
 }
@@ -36,13 +38,22 @@ export function usePayment() {
         settle: request.settle,
         idempotencyKey: attemptKey(request.bookingId, request.settle),
       }),
-    onSuccess: (response, request) =>
+    onSuccess: (response, request) => {
+      savePaymentContext(response.paymentId, {
+        bookingId: request.bookingId,
+        bookingCode: request.bookingCode,
+        tripName: request.tripName,
+        tripSlug: request.tripSlug ?? null,
+        settle: request.settle,
+        amount: request.amount,
+      });
       setHandoff({
         redirectUrl: response.redirectUrl,
         amount: request.amount,
         bookingCode: request.bookingCode,
         tripName: request.tripName,
-      }),
+      });
+    },
     onSettled: () => {
       inFlight.current = false;
     },
