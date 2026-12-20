@@ -77,7 +77,8 @@ export function SchoolCodeField({
           error ? "border-error" : "border-line",
         )}
       >
-        <Lock aria-hidden="true" className="ms-4 size-4 shrink-0 text-muted" />
+        {/* Below 368px the lock icon gives its room to the placeholder, so "School code" is never cut. */}
+        <Lock aria-hidden="true" className="ms-4 hidden size-4 shrink-0 text-muted xs:block" />
         <input
           id={id}
           name="school-code"
@@ -89,7 +90,7 @@ export function SchoolCodeField({
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="h-full w-full min-w-0 bg-transparent ps-2.5 pe-2 text-base text-text uppercase placeholder:text-muted placeholder:normal-case focus:outline-none"
+          className="h-full w-full min-w-0 bg-transparent ps-4 pe-2 text-base xs:ps-2.5 text-text uppercase placeholder:text-muted placeholder:normal-case focus:outline-none"
         />
         <button
           type="submit"
