@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { formatCairoDateTime } from "@/lib/format";
 import type { IsoDateTime } from "@/types";
@@ -9,6 +10,23 @@ import { useNow } from "./useNow";
 
 export function isHoldExpired(holdExpiresAt: IsoDateTime | null, now: number | null): boolean {
   return holdExpiresAt !== null && now !== null && new Date(holdExpiresAt).getTime() <= now;
+}
+
+/**
+ * True once the hold has run out. Besides the 30-second clock, a timer fires at the exact expiry,
+ * so Pay can't stay enabled for up to half a minute after the seat was released.
+ */
+export function useHoldExpired(holdExpiresAt: IsoDateTime | null): boolean {
+  const now = useNow();
+  const [firedFor, setFiredFor] = useState<IsoDateTime | null>(null);
+  useEffect(() => {
+    if (!holdExpiresAt) return;
+    const ms = Date.parse(holdExpiresAt) - Date.now();
+    if (ms <= 0) return;
+    const timer = window.setTimeout(() => setFiredFor(holdExpiresAt), Math.min(ms + 50, 2_147_000_000));
+    return () => window.clearTimeout(timer);
+  }, [holdExpiresAt]);
+  return (holdExpiresAt !== null && firedFor === holdExpiresAt) || isHoldExpired(holdExpiresAt, now);
 }
 
 /**
@@ -22,9 +40,9 @@ export function HoldNotice({
   holdExpiresAt: IsoDateTime | null;
   onStartAgain: () => void;
 }) {
-  const now = useNow();
+  const expired = useHoldExpired(holdExpiresAt);
   if (!holdExpiresAt) return null;
-  if (isHoldExpired(holdExpiresAt, now)) {
+  if (expired) {
     return (
       <FormAlert>
         <p>Your seat hold ran out, so the seat was released.</p>
