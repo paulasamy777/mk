@@ -3,7 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/lib/api";
 import type { Booking } from "@/types";
+import { CancellationRequest } from "./CancellationRequest";
 import { PaymentsCard } from "./PaymentsCard";
+import { SlipCard } from "./SlipCard";
+import { ToDoCard } from "./ToDoCard";
+import { TripUpdates } from "./TripUpdates";
 import { TripHero } from "./TripHero";
 
 /** WEB-71..75: one booking: countdown, payments, to-dos, permission slip, cancellation. */
@@ -15,8 +19,20 @@ export function ManageBooking({ booking }: { booking: Booking }) {
   return (
     <div className="flex flex-col gap-6">
       <TripHero booking={booking} trip={trip.data} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
         <PaymentsCard booking={booking} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <ToDoCard booking={booking} />
+          <SlipCard booking={booking} />
+          {trip.data ? <TripUpdates updates={trip.data.updates} /> : null}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 rounded-card border border-line bg-surface-1 px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p className="min-w-0 break-words text-muted">
+          Booking <span className="font-mono text-text">{booking.code}</span> ·{" "}
+          {booking.travellers.map((t) => [t.fullName, t.grade, t.school?.name].filter(Boolean).join(", ")).join(" · ")}
+        </p>
+        {booking.status === "held" || booking.status === "confirmed" ? <CancellationRequest booking={booking} /> : null}
       </div>
     </div>
   );
