@@ -1,6 +1,7 @@
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { SiteContent } from "@/types";
+import { safeWhatsappUrl } from "./contact";
 import { ContactForm } from "./ContactForm";
 
 /** Online status line from GET /site (WEB-110). */
@@ -24,6 +25,7 @@ function OnlineStatus({ online, line }: { online: boolean; line: string }) {
  * in a fresh layout built from the approved components.
  */
 export function ContactPage({ site }: { site: SiteContent }) {
+  const whatsappUrl = safeWhatsappUrl(site.whatsappUrl);
   const details = [
     site.phone ? { icon: Phone, label: "Phone", value: site.phone, href: `tel:${site.phone.replace(/\s+/g, "")}` } : null,
     site.email ? { icon: Mail, label: "Email", value: site.email, href: `mailto:${site.email}` } : null,
@@ -32,16 +34,16 @@ export function ContactPage({ site }: { site: SiteContent }) {
     site.social.instagram ? { label: "Instagram", href: site.social.instagram } : null,
     site.social.tiktok ? { label: "TikTok", href: site.social.tiktok } : null,
   ].filter((s) => s !== null);
-  const canMessage = Boolean(site.whatsappUrl || site.email);
+  const canMessage = Boolean(whatsappUrl || site.email);
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
       <div className="flex min-w-0 flex-col gap-6">
         <OnlineStatus online={site.online} line={site.contactLine} />
 
-        {site.whatsappUrl ? (
+        {whatsappUrl ? (
           <a
-            href={site.whatsappUrl}
+            href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-14 items-center justify-center gap-2 self-start rounded-full bg-yellow px-8 font-semibold text-on-yellow transition-colors hover:bg-yellow-hover"
@@ -89,7 +91,7 @@ export function ContactPage({ site }: { site: SiteContent }) {
         <p className="mt-2 text-muted">Questions about a trip, a booking or a school plan.</p>
         <div className="mt-6">
           {canMessage ? (
-            <ContactForm whatsappUrl={site.whatsappUrl} email={site.email} />
+            <ContactForm whatsappUrl={whatsappUrl} email={site.email} />
           ) : (
             <p className="text-muted">Messaging isn&apos;t set up yet. Please try again later.</p>
           )}
