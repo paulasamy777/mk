@@ -1,5 +1,6 @@
 import { CAIRO_TIME_ZONE } from "@/lib/format";
 import type { IsoDate, IsoDateTime, Piastres, TripSummary } from "@/types";
+import { canBook, spotsLeftLabel } from "../trip/states";
 
 /**
  * Pure helpers for the /trips catalog (WEB-20..26). No React here, so they are easy to test.
@@ -80,10 +81,8 @@ export function tripTypeLabel(type: Exclude<TripType, "all"> | null): string | n
 }
 
 /** Seats-left badge text, only when the trip's switch is on and seats remain (WEB-36). */
-export function seatsLeftLabel(seats: TripSummary["seats"]): string | null {
-  if (!seats.showSpotsLeft || seats.soldOut || seats.left === null || seats.left <= 0) return null;
-  return seats.left === 1 ? "1 seat left" : `${seats.left} seats left`;
-}
+/** Kept for existing imports; the one rule lives in trip/states (positive `left` wins over a stale flag). */
+export const seatsLeftLabel = spotsLeftLabel;
 
 function monthKey(date: IsoDate): string {
   return date.slice(0, 7);
@@ -131,7 +130,8 @@ export interface DestinationGroup {
 export function groupByDestination(trips: TripSummary[]): DestinationGroup[] {
   const groups = new Map<string, DestinationGroup>();
   for (const trip of trips) {
-    if (trip.bookingState === "closed" || trip.bookingState === "sold_out") continue;
+    // Same seat-aware rule as the cards and trip page (WEB-36), not the raw API state.
+    if (!canBook(trip)) continue;
     const existing = groups.get(trip.destination.id);
     if (existing) {
       existing.count += 1;
