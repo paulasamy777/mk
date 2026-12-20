@@ -50,12 +50,19 @@ function SignForm({ session, token }: { session: SignSession; token: string }) {
     onSuccess: () => {
       setSentOnce(true);
       cooldown.start();
+      // A new code unlocks the form after "too many tries".
+      submit.reset();
+      setErrors({});
     },
   });
 
   const submit = useMutation({
     mutationFn: (input: Parameters<typeof api.sign.submit>[1]) => api.sign.submit(token, input),
-    onSuccess: (updated) => queryClient.setQueryData(queryKeys.sign(token), updated),
+    onSuccess: async (updated) => {
+      // A refetch that started before signing must not overwrite the signed state.
+      await queryClient.cancelQueries({ queryKey: queryKeys.sign(token) });
+      queryClient.setQueryData(queryKeys.sign(token), updated);
+    },
     onError: (error) => setErrors(apiFieldErrors(error)),
   });
 
@@ -116,7 +123,6 @@ function SignForm({ session, token }: { session: SignSession; token: string }) {
           label="Code from WhatsApp"
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={7}
           value={code}
           onChange={(event) => setCode(event.target.value)}
           error={errors.code}
@@ -201,7 +207,8 @@ export function GuardianSign({ token }: { token: string }) {
   } else if (session.data.alreadySigned) {
     body = <Done session={session.data} />;
   } else {
-    body = <SignForm session={session.data} token={token} />;
+    // Keyed by token: nothing typed for one link carries over to another.
+    body = <SignForm key={token} session={session.data} token={token} />;
   }
 
   return <Shell>{body}</Shell>;
