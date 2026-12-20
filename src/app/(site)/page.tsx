@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
-import { RouteStub } from "@/components/layout/RouteStub";
+import { getPublicTripsOrNull } from "@/features/site/data";
+import { HomeHero } from "@/features/site/home/HomeHero";
 
-// Owner: Dev A. WEB-10..14
-export const metadata: Metadata = { title: "Home" };
+// Owner: Dev A. WEB-10..14, design 01-Home.jpg
+export const metadata: Metadata = { title: { absolute: "TripIt · School and student trips in Egypt" } };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const trips = await getPublicTripsOrNull();
+
   return (
-    <RouteStub
-      title="Home"
-      owner="Dev A"
-      route="/"
-      srs="WEB-10..14"
-      designs={["01-Home.jpg"]}
-    />
+    <div className="flex min-w-0 flex-col">
+      <HomeHero trips={trips} />
+    </div>
   );
 }
