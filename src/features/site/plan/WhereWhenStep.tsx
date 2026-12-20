@@ -56,7 +56,8 @@ export function WhereWhenStep({ destinations, months }: { destinations: Destinat
                   name="destination"
                   className="sr-only"
                   checked={checked}
-                  onChange={() => update({ destinationId: tile.id })}
+                  // Extras belong to a destination, so a new destination starts with none picked.
+                  onChange={() => update({ destinationId: tile.id, extraIds: [] })}
                 />
                 <span className="relative block aspect-[3/2] bg-surface-1">
                   {tile.image?.src ? (
