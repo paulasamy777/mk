@@ -14,6 +14,9 @@ import {
   TransportSection,
   UpdatesSection,
 } from "@/features/site/trip/TripSections";
+import { JsonLd } from "@/features/site/seo/JsonLd";
+import { pageMetadata } from "@/features/site/seo/metadata";
+import { tripJsonLd } from "@/features/site/seo/structured-data";
 
 // Owner: Dev A. WEB-30..37, design 03-Trip-Page.jpg
 interface Props {
@@ -23,7 +26,13 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const trip = await getTrip(slug);
-  return { title: trip.name, description: trip.summary };
+  return pageMetadata({
+    title: trip.name,
+    description: trip.summary,
+    path: `/trips/${trip.slug}`,
+    // School-only trips are reachable by link or code but kept out of search (WEB-04).
+    noindex: trip.visibility !== "public",
+  });
 }
 
 export default async function TripPage({ params }: Props) {
@@ -32,6 +41,7 @@ export default async function TripPage({ params }: Props) {
 
   return (
     <div className="flex min-w-0 flex-col">
+      {trip.visibility === "public" && <JsonLd data={tripJsonLd(trip)} />}
       <TripHero trip={trip} />
       <TripSectionNav />
 

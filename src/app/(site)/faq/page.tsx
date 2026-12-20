@@ -4,18 +4,23 @@ import Link from "next/link";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { getSiteOrNull } from "@/features/site/data";
 import { FaqWithHash } from "@/features/site/faq/FaqHashTab";
+import { pageMetadata } from "@/features/site/seo/metadata";
+import { JsonLd } from "@/features/site/seo/JsonLd";
+import { faqJsonLd } from "@/features/site/seo/structured-data";
 
 // Owner: Dev A. WEB-111, WEB-112
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "FAQ",
   description: "Answers for parents, schools and students about TripIt trips, payments and bookings.",
-};
+  path: "/faq",
+});
 
 export default async function FaqPage() {
   const site = await getSiteOrNull();
 
   return (
     <div className="container-page flex min-w-0 flex-col gap-10 py-12 sm:gap-14 sm:py-16">
+      {site && <JsonLd data={faqJsonLd(site.faq)} />}
       <header className="max-w-2xl">
         <h1 className="text-5xl sm:text-7xl">Questions, answered</h1>
         <p className="mt-3 text-lg text-muted">Pick who you are to see the questions we hear most.</p>

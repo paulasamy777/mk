@@ -9,9 +9,18 @@ import { HowItWorks } from "@/features/site/home/HowItWorks";
 import { SchoolsProof } from "@/features/site/home/SchoolsProof";
 import { TripFilms } from "@/features/site/home/TripFilms";
 import { WhoWeAre } from "@/features/site/home/WhoWeAre";
+import { siteConfig } from "@/config/site";
+import { pageMetadata } from "@/features/site/seo/metadata";
+import { JsonLd } from "@/features/site/seo/JsonLd";
+import { organizationJsonLd } from "@/features/site/seo/structured-data";
 
 // Owner: Dev A. WEB-10..14, design 01-Home.jpg
-export const metadata: Metadata = { title: { absolute: "TripIt · School and student trips in Egypt" } };
+export const metadata: Metadata = pageMetadata({
+  title: "TripIt · School and student trips in Egypt",
+  absoluteTitle: true,
+  description: siteConfig.description,
+  path: "/",
+});
 
 export default async function HomePage() {
   const [trips, site] = await Promise.all([getPublicTripsOrNull(), getSiteOrNull()]);
@@ -19,6 +28,7 @@ export default async function HomePage() {
   // Sections fed by GET /site (WEB-12) hide themselves when the API has nothing for them.
   return (
     <div className="flex min-w-0 flex-col">
+      <JsonLd data={organizationJsonLd(site)} />
       <HomeHero trips={trips} />
       <WhoWeAre stats={site?.homeStats ?? []} />
       <Destinations destinations={site?.destinations ?? []} trips={trips} />

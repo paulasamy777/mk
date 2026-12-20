@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { getSiteOrNull } from "@/features/site/data";
 import { upcomingMonths } from "@/features/site/plan/plan";
 import { PlanTrip } from "@/features/site/plan/PlanTrip";
+import { pageMetadata } from "@/features/site/seo/metadata";
 
 // Owner: Dev A. WEB-100..105, designs 25-Plan-a-Trip-Where-and-When.jpg, 26-Plan-a-Trip-Group-Size.jpg
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Plan a school trip",
   description: "Five short questions and a live price estimate. A trip planner replies on WhatsApp.",
-};
+  path: "/plan-a-trip",
+});
 
 // The month list starts at the current month, so rebuild the page at least hourly.
 export const revalidate = 3600;
