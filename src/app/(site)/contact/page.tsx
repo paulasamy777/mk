@@ -1,17 +1,35 @@
 import type { Metadata } from "next";
-import { RouteStub } from "@/components/layout/RouteStub";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { ContactPage } from "@/features/site/contact/ContactPage";
+import { getSiteOrNull } from "@/features/site/data";
+import { RefreshButton } from "@/features/site/RefreshButton";
 
 // Owner: Dev A. WEB-110, WEB-112
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = {
+  title: "Contact",
+  description: "Talk to a TripIt trip planner on WhatsApp, by phone or by email.",
+};
 
-export default function ContactPage() {
+export default async function Contact() {
+  const site = await getSiteOrNull();
+
   return (
-    <RouteStub
-      title="Contact"
-      owner="Dev A"
-      route="/contact"
-      srs="WEB-110, WEB-112"
-      designs={[]}
-    />
+    <div className="container-page flex min-w-0 flex-col gap-10 py-12 sm:gap-14 sm:py-16">
+      <header className="max-w-2xl">
+        <h1 className="text-5xl sm:text-7xl">Talk to a planner</h1>
+        <p className="mt-3 text-lg text-muted">Real people who plan the trips. Most replies come within 30 minutes.</p>
+      </header>
+      {site ? (
+        <ContactPage site={site} />
+      ) : (
+        <ErrorState
+          title="We couldn't load our contact details"
+          message="Please try again in a moment."
+        />
+      )}
+      {!site ? (
+        <RefreshButton className="self-start" />
+      ) : null}
+    </div>
   );
 }
