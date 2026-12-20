@@ -90,7 +90,7 @@ export function SignInForm({ next }: { next: string | null }) {
           required
         />
         <div className="-mt-1 text-end text-sm">
-          <Link href="/forgot-password" className="text-muted underline-offset-4 hover:text-text hover:underline">
+          <Link href={withNext("/forgot-password", next)} className="text-muted underline-offset-4 hover:text-text hover:underline">
             Forgot password?
           </Link>
         </div>
