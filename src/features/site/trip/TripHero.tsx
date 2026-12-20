@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { isRemoteImage, formatCardDates } from "@/features/site/catalog/catalog";
 import type { Trip } from "@/types";
+import { TripStateBadge } from "./TripStateBadge";
 import { tripLengthLong } from "./trip";
 
 /** Full-bleed photo hero of 03-Trip-Page.jpg: breadcrumb, title, summary and fact chips. */
@@ -44,7 +45,8 @@ export function TripHero({ trip }: { trip: Trip }) {
           </ol>
         </nav>
 
-        <h1 className="mt-4 max-w-4xl text-5xl break-words sm:text-7xl lg:text-8xl">{trip.name}</h1>
+        <TripStateBadge trip={trip} className="mt-4 self-start" />
+        <h1 className="mt-3 max-w-4xl text-5xl break-words sm:text-7xl lg:text-8xl">{trip.name}</h1>
         <p className="mt-4 max-w-2xl text-lg text-text/85 sm:text-xl">{trip.summary}</p>
 
         <ul className="mt-6 flex flex-wrap gap-2">
