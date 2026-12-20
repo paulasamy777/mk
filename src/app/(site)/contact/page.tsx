@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FadeIn } from "@/components/motion/FadeIn";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { ContactPage } from "@/features/site/contact/ContactPage";
 import { getSiteOrNull } from "@/features/site/data";
@@ -22,7 +23,9 @@ export default async function Contact() {
         <p className="mt-3 text-lg text-muted">Real people who plan the trips. Most replies come within 30 minutes.</p>
       </header>
       {site ? (
-        <ContactPage site={site} />
+        <FadeIn>
+          <ContactPage site={site} />
+        </FadeIn>
       ) : (
         <ErrorState
           title="We couldn't load our contact details"

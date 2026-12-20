@@ -9,6 +9,7 @@ import { HowItWorks } from "@/features/site/home/HowItWorks";
 import { SchoolsProof } from "@/features/site/home/SchoolsProof";
 import { TripFilms } from "@/features/site/home/TripFilms";
 import { WhoWeAre } from "@/features/site/home/WhoWeAre";
+import { FadeIn } from "@/components/motion/FadeIn";
 import { siteConfig } from "@/config/site";
 import { pageMetadata } from "@/features/site/seo/metadata";
 import { JsonLd } from "@/features/site/seo/JsonLd";
@@ -30,14 +31,31 @@ export default async function HomePage() {
     <div className="flex min-w-0 flex-col">
       <JsonLd data={organizationJsonLd(site)} />
       <HomeHero trips={trips} />
-      <WhoWeAre stats={site?.homeStats ?? []} />
-      <Destinations destinations={site?.destinations ?? []} trips={trips} />
-      <SchoolsProof schools={site?.partnerSchools ?? []} />
-      <HowItWorks />
-      <FromTheRoad photos={site?.gallery ?? []} instagramUrl={site?.social.instagram ?? null} />
-      <TripFilms films={site?.films ?? []} instagramUrl={site?.social.instagram ?? null} />
-      <AfterTheTrip />
-      <ClosingCta whatsappUrl={site?.whatsappUrl ?? null} />
+      {/* WEB-03: each section below the hero rises in once as it scrolls into view. */}
+      <FadeIn>
+        <WhoWeAre stats={site?.homeStats ?? []} />
+      </FadeIn>
+      <FadeIn>
+        <Destinations destinations={site?.destinations ?? []} trips={trips} />
+      </FadeIn>
+      <FadeIn>
+        <SchoolsProof schools={site?.partnerSchools ?? []} />
+      </FadeIn>
+      <FadeIn>
+        <HowItWorks />
+      </FadeIn>
+      <FadeIn>
+        <FromTheRoad photos={site?.gallery ?? []} instagramUrl={site?.social.instagram ?? null} />
+      </FadeIn>
+      <FadeIn>
+        <TripFilms films={site?.films ?? []} instagramUrl={site?.social.instagram ?? null} />
+      </FadeIn>
+      <FadeIn>
+        <AfterTheTrip />
+      </FadeIn>
+      <FadeIn>
+        <ClosingCta whatsappUrl={site?.whatsappUrl ?? null} />
+      </FadeIn>
     </div>
   );
 }
