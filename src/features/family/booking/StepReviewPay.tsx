@@ -22,16 +22,21 @@ function SectionHeading({ children }: { children: string }) {
 export function cancellationText(trip: Pick<Trip, "cancellationTiers">): string | null {
   const tiers = [...trip.cancellationTiers].sort((a, b) => b.minDaysBeforeDeparture - a.minDaysBeforeDeparture);
   if (tiers.length === 0) return null;
-  const parts = tiers.map((tier) => {
+  // Each tier covers its own range, up to the day before the next higher tier starts, so ranges never overlap.
+  const parts = tiers.map((tier, i) => {
     const refund =
       tier.refundPercent === 100
         ? "full refund"
         : tier.refundPercent === 0
           ? "no refund"
           : `${tier.refundPercent}% refund`;
-    return tier.minDaysBeforeDeparture === 0
-      ? `${refund} after that`
-      : `${refund} ${tier.minDaysBeforeDeparture}+ days before departure`;
+    const above = i > 0 ? tiers[i - 1].minDaysBeforeDeparture : null;
+    if (above === null) return `${refund} ${tier.minDaysBeforeDeparture} or more days before departure`;
+    if (tier.minDaysBeforeDeparture === 0) return `${refund} under ${above} days`;
+    const top = above - 1;
+    return top === tier.minDaysBeforeDeparture
+      ? `${refund} ${top} days before`
+      : `${refund} ${tier.minDaysBeforeDeparture}–${top} days before`;
   });
   const text = parts.join(", ");
   return `Cancellation: ${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
@@ -58,6 +63,8 @@ interface StepReviewPayProps {
  */
 export function StepReviewPay({ trip, booking, holdExpired, paying, payError, onGoToSlip, onPay }: StepReviewPayProps) {
   const [agreed, setAgreed] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [amountChanged, setAmountChanged] = useState(false);
   const [agreeError, setAgreeError] = useState<string | undefined>();
   const review = useQuery({
     queryKey: queryKeys.bookings.review(booking.id),
@@ -73,7 +80,8 @@ export function StepReviewPay({ trip, booking, holdExpired, paying, payError, on
   const settle: PaySettle = booking.paymentOption === "full" ? "balance" : "next";
   const lateFee = lateFeeText(trip.lateFee);
   const cancellation = cancellationText(trip);
-  const blocked = awaitingGuardian || awaitingBooker || holdExpired;
+  const closed = booking.status !== "held" && booking.status !== "confirmed";
+  const blocked = awaitingGuardian || awaitingBooker || holdExpired || closed;
 
   return (
     <div className="flex flex-col gap-7">
@@ -98,8 +106,18 @@ export function StepReviewPay({ trip, booking, holdExpired, paying, payError, on
                 key={addon.id}
                 className="flex justify-between gap-4 rounded-xl border border-line bg-surface-2 px-4 py-3"
               >
-                <span className="min-w-0 break-words">{addon.name}</span>
-                <span className="shrink-0 font-semibold tabular-nums">+ {formatEgpFromPiastres(addon.price)}</span>
+                <span className="min-w-0 break-words">
+                  {addon.name}
+                  {booking.travellers.length > 1 ? (
+                    <span className="text-muted">
+                      {" "}
+                      · {formatEgpFromPiastres(addon.price)} × {booking.travellers.length}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">
+                  + {formatEgpFromPiastres(addon.price * booking.travellers.length)}
+                </span>
               </li>
             ))}
           </ul>
@@ -183,6 +201,12 @@ export function StepReviewPay({ trip, booking, holdExpired, paying, payError, on
           ) : null}
         </FormAlert>
       ) : null}
+      {closed ? <FormAlert>This booking can&apos;t be paid anymore.</FormAlert> : null}
+      {amountChanged ? (
+        <FormAlert>
+          The amount due changed to {formatEgpFromPiastres(review.data.dueNow)}. Check it and press Pay again.
+        </FormAlert>
+      ) : null}
       {payError ? <FormAlert>{getErrorMessage(payError)}</FormAlert> : null}
 
       <div className="flex flex-col gap-1">
@@ -202,16 +226,27 @@ export function StepReviewPay({ trip, booking, holdExpired, paying, payError, on
         <Button
           size="lg"
           className="w-full sm:w-auto"
-          disabled={blocked || paying}
-          onClick={() => {
+          disabled={blocked || paying || checking}
+          onClick={async () => {
             if (!agreed) {
               setAgreeError("Tick to agree before you pay.");
               return;
             }
-            onPay({ settle, amount: review.data.dueNow });
+            // Pay only the amount the family sees: re-check the review right before handing off.
+            const shown = review.data.dueNow;
+            setChecking(true);
+            const fresh = await review.refetch();
+            setChecking(false);
+            if (!fresh.data) return;
+            if (fresh.data.dueNow !== shown) {
+              setAmountChanged(true);
+              return;
+            }
+            setAmountChanged(false);
+            onPay({ settle, amount: fresh.data.dueNow });
           }}
         >
-          {paying ? "Opening Paymob…" : `Pay ${formatEgpFromPiastres(review.data.dueNow)}`}
+          {paying || checking ? "Opening Paymob…" : `Pay ${formatEgpFromPiastres(review.data.dueNow)}`}
         </Button>
         <p className="text-center text-xs text-muted sm:text-end">{FEES_INCLUDED_LABEL}</p>
       </div>
