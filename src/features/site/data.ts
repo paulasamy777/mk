@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { api, isApiError } from "@/lib/api";
-import type { SiteContent, Trip } from "@/types";
+import type { SiteContent, Trip, TripSummary } from "@/types";
 
 /**
  * Server-side loaders for Dev A's public pages. Each one is wrapped in React `cache`
@@ -25,6 +25,15 @@ export const getTrip = cache(async (slug: string): Promise<Trip> => {
 export const getSiteOrNull = cache(async (): Promise<SiteContent | null> => {
   try {
     return await api.site.get();
+  } catch {
+    return null;
+  }
+});
+
+/** GET /trips (public list). Home sections hide themselves when it fails, so this returns null. */
+export const getPublicTripsOrNull = cache(async (): Promise<TripSummary[] | null> => {
+  try {
+    return await api.trips.list();
   } catch {
     return null;
   }
