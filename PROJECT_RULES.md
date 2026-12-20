@@ -92,7 +92,7 @@ src/
 - **Next 16**: `params` and `searchParams` are Promises: `const { slug } = await params;`.
 - **Types**: no `any`. Reuse `src/types`. Validate form input with Zod (`src/lib/validation`).
 - **Accessibility (UX-13)**: every input has a label, visible focus rings, keyboard-reachable menus and dialogs (use `Sheet` / `Modal`, they use native `<dialog>`).
-- **Motion (WEB-03)**: use `motion/react` with `useReducedMotion`, or the `FadeIn` helper.
+- **Motion (WEB-03)**: use `motion/react` or the `FadeIn` helper. Reduced motion is handled app-wide by `<MotionConfig reducedMotion="user">` in `providers.tsx`; never branch on `useReducedMotion()` during the first render (hydration mismatch). Animate only `opacity` and `transform`.
 - **Naming**: components `PascalCase.tsx`, hooks `useThing.ts`, everything else `camelCase.ts`. Route folders `kebab-case`.
 - **Imports**: use the `@/` alias, not long relative paths.
 - **Line endings**: LF (enforced by `.gitattributes` and `.editorconfig`). Don't reformat files you don't own.
