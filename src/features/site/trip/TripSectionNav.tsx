@@ -58,7 +58,8 @@ export function TripSectionNav() {
     if (!list || !link) return;
     const left = link.offsetLeft - list.offsetLeft;
     if (left < list.scrollLeft || left + link.offsetWidth > list.scrollLeft + list.clientWidth) {
-      list.scrollTo({ left: Math.max(0, left - 16), behavior: "smooth" });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      list.scrollTo({ left: Math.max(0, left - 16), behavior: reduceMotion ? "auto" : "smooth" });
     }
   }, [active]);
 
