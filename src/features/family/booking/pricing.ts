@@ -1,5 +1,6 @@
 import { formatCairoDate, formatEgpFromPiastres } from "@/lib/format";
-import type { PaymentOption, Piastres, Trip } from "@/types";
+import type { BookingReview } from "@/lib/api";
+import type { Booking, PaymentOption, Piastres, Trip } from "@/types";
 
 export interface SummaryLine {
   label: string;
@@ -68,4 +69,18 @@ export function estimateSummary(
     };
   }
   return { lines, total, dueNow: total, dueLabel: "Due today", later: null };
+}
+
+/** Summary once the booking exists: the API's review totals (WEB-55) and the booking's own installments. */
+export function reviewSummary(review: BookingReview, booking: Booking): SummaryData {
+  const lines: SummaryLine[] = review.lines.map((line) => ({ label: line.label, amount: line.amount }));
+  if (review.discount > 0) lines.push({ label: "Discount", amount: -review.discount });
+  const [next, ...rest] = booking.installments.filter((i) => i.status !== "paid");
+  return {
+    lines,
+    total: review.total,
+    dueNow: review.dueNow,
+    dueLabel: next ? `Due today · ${next.label}` : "Due today",
+    later: laterText(rest.map((i) => ({ amount: i.amount + i.lateFee, dueDate: i.dueDate }))),
+  };
 }

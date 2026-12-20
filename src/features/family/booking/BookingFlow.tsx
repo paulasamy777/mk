@@ -14,11 +14,14 @@ import { useBookingDraftStore, type BookingStep } from "@/stores/bookingDraftSto
 import type { Trip } from "@/types";
 import type { FieldErrors } from "../forms/fieldErrors";
 import { BookingSummary } from "./BookingSummary";
-import { estimateSummary } from "./pricing";
+import { estimateSummary, reviewSummary } from "./pricing";
 import { StepCard, type StepCardState } from "./StepCard";
-import { HoldNotice } from "./HoldNotice";
+import { PaymobHandoff } from "../payment/PaymobHandoff";
+import { usePayment } from "../payment/usePayment";
+import { HoldNotice, useHoldExpired } from "./HoldNotice";
 import { StepHealth } from "./StepHealth";
 import { StepPermissionSlip } from "./StepPermissionSlip";
+import { StepReviewPay } from "./StepReviewPay";
 import { StepWhoIsGoing } from "./StepWhoIsGoing";
 import { mapCreateError } from "./createErrors";
 import { healthRecap, slipRecap, travellersRecap } from "./recaps";
@@ -100,10 +103,22 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
     // While the guardian has not signed, look again now and then so Pay unlocks by itself (WEB-54).
     refetchInterval: (query) => (query.state.data?.permission.status === "awaiting_guardian" ? 15_000 : false),
   });
+  const reviewQuery = useQuery({
+    queryKey: queryKeys.bookings.review(bookingId ?? "none"),
+    queryFn: () => api.bookings.review(bookingId as string),
+    enabled: bookingId !== null && draft.step >= 3,
+  });
+  const payment = usePayment();
+  const holdExpired = useHoldExpired(draft.booking?.holdExpiresAt ?? null);
 
   useEffect(() => {
     useBookingDraftStore.getState().start(slug, schoolCode);
   }, [slug, schoolCode]);
+
+  // PAY-07: the hand-off screen replaces the flow while the browser goes to Paymob.
+  if (payment.handoff) {
+    return <PaymobHandoff handoff={payment.handoff} onLeave={() => useBookingDraftStore.getState().reset()} />;
+  }
 
   const trip = tripQuery.data;
   const backHref = `/trips/${slug}`;
@@ -127,7 +142,10 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
     const school = schoolTrip ? trip.school : null;
     const tripReason = trip.bookingState === "sold_out" ? "sold_out" : trip.bookingState === "closed" ? "closed" : null;
     const blockedReason = draft.booking ? null : (unavailable ?? tripReason);
-    const summary = estimateSummary(trip, draft.travellers.length, draft.addonIds, draft.paymentOption, draft.planId);
+    const summary =
+      reviewQuery.data && bookingQuery.data
+        ? reviewSummary(reviewQuery.data, bookingQuery.data)
+        : estimateSummary(trip, draft.travellers.length, draft.addonIds, draft.paymentOption, draft.planId);
     // A stale draft can't open a later step than its data allows.
     const step: BookingStep = draft.travellers.length === 0 ? 1 : !draft.booking && draft.step > 2 ? 2 : draft.step;
 
@@ -254,7 +272,29 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                     <Skeleton className="h-64 w-full" />
                   )}
                 </StepCard>
-                <StepCard number={4} title={STEP_TITLES[4]} state={stateOf(4, step)} />
+                <StepCard number={4} title={STEP_TITLES[4]} state={stateOf(4, step)}>
+                  {bookingQuery.data ? (
+                    <StepReviewPay
+                      trip={trip}
+                      booking={bookingQuery.data}
+                      holdExpired={holdExpired}
+                      paying={payment.isPending}
+                      payError={payment.error}
+                      onGoToSlip={() => draft.goToStep(3)}
+                      onPay={({ settle, amount }) =>
+                        payment.pay({
+                          bookingId: bookingQuery.data.id,
+                          bookingCode: bookingQuery.data.code,
+                          tripName: trip.name,
+                          settle,
+                          amount,
+                        })
+                      }
+                    />
+                  ) : (
+                    <Skeleton className="h-64 w-full" />
+                  )}
+                </StepCard>
               </>
             )}
           </div>
