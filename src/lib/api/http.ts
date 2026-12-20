@@ -54,6 +54,8 @@ export const httpApi: TripItApi = {
     signOut: () => request("/auth/sign-out", { method: "POST" }),
     forgotPassword: (input) => request("/auth/password/forgot", { method: "POST", body: input }),
     resetPassword: (input) => request("/auth/password/reset", { method: "POST", body: input }),
+    requestSetupCode: (input) => request("/auth/password/setup/code", { method: "POST", body: input }),
+    setupPassword: (input) => request("/auth/password/setup", { method: "POST", body: input }),
   },
   me: {
     get: () => request("/me"),

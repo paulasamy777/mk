@@ -12,7 +12,10 @@ import { MOCK_SCHOOL_CODES, mockTrips, toSummary } from "./data/trips";
  * Handy mock inputs:
  *  - School code RIVERSIDE27 unlocks the school-only Fayoum trip.
  *  - Sign in: any email/phone + any 8+ char password. Password "wrongpass" → wrong-password error.
+ *  - Sign in with locked@example.com → "too many tries" (429).
  *  - Sign up with taken@example.com → "account exists" error.
+ *  - Password codes (reset and phone-only setup): 000000 → wrong code, 999999 → too many tries.
+ *    Forgot password for locked@example.com, or a setup code for 01099999999 → too many tries.
  *  - Booking with ID number 30905140100000 on Fayoum → duplicate_student (WEB-51).
  *  - Payment ids: pay_paid, pay_failed, anything else → pending.
  *  - Guardian tokens: demo-token (valid), signed-token (already signed), others → not found.
@@ -32,6 +35,16 @@ function fail(status: number, code: string, message: string, fields?: Record<str
 }
 
 const notFound = () => fail(404, "not_found", "We couldn't find that page.");
+
+const tooManyTries = () =>
+  fail(429, "too_many_tries", "Too many tries. Wait 15 minutes, then try again.");
+
+/** Shared by reset and phone-only setup: 000000 is wrong, 999999 has used up its tries. */
+function checkCode(code: string): Promise<undefined> {
+  if (code === "000000") return fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." });
+  if (code === "999999") return tooManyTries();
+  return delay(undefined);
+}
 
 function findBooking(idOrCode: string): Booking | undefined {
   return mockBookings.find((b) => b.id === idOrCode || b.code === idOrCode);
@@ -76,18 +89,20 @@ export const mockApi: TripItApi = {
             email: "Already registered.",
           })
         : delay({ token: "mock-token", account: { ...mockAccount, ...input, id: "acc-new", emailConfirmed: false } }),
-    signIn: (input) =>
-      input.password === "wrongpass"
+    signIn: (input) => {
+      if (input.identifier.trim().toLowerCase() === "locked@example.com") return tooManyTries();
+      return input.password === "wrongpass"
         ? fail(401, "wrong_password", "Wrong password. Try again or reset it.", {
             password: "Wrong password.",
           })
-        : delay(session()),
+        : delay(session());
+    },
     signOut: () => delay(undefined),
-    forgotPassword: () => delay(undefined),
-    resetPassword: (input) =>
-      input.code === "000000"
-        ? fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." })
-        : delay(undefined),
+    forgotPassword: (input) =>
+      input.email.trim().toLowerCase() === "locked@example.com" ? tooManyTries() : delay(undefined),
+    resetPassword: (input) => checkCode(input.code),
+    requestSetupCode: (input) => (input.phone.endsWith("1099999999") ? tooManyTries() : delay(undefined)),
+    setupPassword: (input) => checkCode(input.code),
   },
 
   me: {

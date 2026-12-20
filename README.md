@@ -36,7 +36,10 @@ If `npm run dev` gives Turbopack errors on your machine, use `npm run dev:webpac
 | School code that unlocks the school-only Fayoum trip | `RIVERSIDE27` |
 | Trip states | `fayoum-desert-escape` (open, school), `sokhna-sea-days` (open), `ras-sudr-seniors` (closing soon), `galala-weekend` (closed), `sokhna-yacht-weekend` (sold out) |
 | Sign in | any email/phone + any 8+ char password (`wrongpass` shows the wrong-password error) |
+| Sign in, too many tries | `locked@example.com` |
 | Sign up error | `taken@example.com` |
+| Password codes (reset, phone-only setup) | any 6 digits work; `000000` wrong code, `999999` too many tries |
+| Forgot password / setup code, too many tries | `locked@example.com` / `01099999999` |
 | Duplicate traveller (WEB-51) | ID number `30905140100000` on Fayoum |
 | Bookings | `TP-10421` (installments, ID rejected, room open), `TP-10422` (paid in full), `TP-10423` (held, awaiting guardian, overdue) |
 | Room with a friend states | `MOCK_ROOM_SCENARIOS` in `src/lib/api/mock` (all 6) |

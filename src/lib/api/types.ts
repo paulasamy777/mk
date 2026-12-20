@@ -66,6 +66,10 @@ export interface TripItApi {
     signOut(): Promise<void>;
     forgotPassword(input: { email: string }): Promise<void>;
     resetPassword(input: { email: string; code: string; password: string }): Promise<void>;
+    /** WEB-42: older phone-only accounts get a one-time WhatsApp code to set a password. */
+    requestSetupCode(input: { phone: string }): Promise<void>;
+    /** WEB-42: set the first password of a phone-only account with the WhatsApp code. */
+    setupPassword(input: { phone: string; code: string; password: string }): Promise<void>;
   };
   me: {
     get(): Promise<Account>;
