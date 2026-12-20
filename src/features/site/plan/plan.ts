@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CAIRO_TIME_ZONE, egpToPiastres } from "@/lib/format";
+import { CAIRO_TIME_ZONE, egpToPiastres, formatEgpFromPiastres } from "@/lib/format";
 import { egyptianPhoneSchema, emailSchema } from "@/lib/validation/common";
 import type { Destination, EstimateInput, EstimateRule, PlanRequestInput } from "@/types";
 import { SOMEWHERE_ELSE } from "@/types";
@@ -186,6 +186,19 @@ export const budgetStepSchema = z.object({
     .refine((v) => v === "" || /^\d+$/.test(v), "Use whole pounds, numbers only.")
     .refine((v) => v === "" || (Number(v) >= 1 && Number(v) <= BUDGET_MAX_EGP), "Enter a realistic amount."),
 });
+
+/**
+ * Helper text under the budget (decision: the budget unit is EGP per student). Shows the group
+ * total it adds up to, so a teacher who thinks in totals can check the number they typed.
+ */
+export function budgetGroupTotalHint(draft: Pick<PlanDraft, "budgetPerStudent" | "students">): string | null {
+  if (!/^\d+$/.test(draft.budgetPerStudent) || !Number.isInteger(draft.students) || draft.students < 1) return null;
+  const perStudent = Number(draft.budgetPerStudent);
+  if (perStudent < 1 || perStudent > BUDGET_MAX_EGP) return null;
+  const total = formatEgpFromPiastres(egpToPiastres(perStudent * draft.students));
+  const students = draft.students === 1 ? "1 student" : `${draft.students.toLocaleString("en-US")} students`;
+  return `Per student. About ${total} in total for ${students}.`;
+}
 
 export const detailsStepSchema = z.object({
   contactName: z.string().trim().min(2, "Enter your full name.").max(80),
