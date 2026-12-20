@@ -3,10 +3,10 @@ import type { Destination, SiteContent } from "@/types";
 // Demo content only. The client replaces names, numbers and photos (UX-06).
 
 export const mockDestinations: Destination[] = [
-  { id: "ain-sokhna", name: "Ain Sokhna", image: { src: null, alt: "Ain Sokhna coastline" } },
-  { id: "fayoum", name: "Fayoum", image: { src: null, alt: "Fayoum desert dunes" } },
-  { id: "ras-sudr", name: "Ras Sudr", image: { src: null, alt: "Ras Sudr beach" } },
-  { id: "galala", name: "Galala", image: { src: null, alt: "Galala mountains" } },
+  { id: "ain-sokhna", name: "Ain Sokhna", image: { src: "/images/destinations/ain-sokhna.jpg", alt: "Ain Sokhna coastline" } },
+  { id: "fayoum", name: "Fayoum", image: { src: "/images/destinations/fayoum.jpg", alt: "Fayoum desert dunes" } },
+  { id: "ras-sudr", name: "Ras Sudr", image: { src: "/images/destinations/ras-sudr.jpg", alt: "Ras Sudr beach" } },
+  { id: "galala", name: "Galala", image: { src: "/images/destinations/galala.jpg", alt: "Galala mountains" } },
 ];
 
 export const mockSite: SiteContent = {
