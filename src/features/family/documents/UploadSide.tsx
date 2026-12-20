@@ -2,7 +2,7 @@
 
 import { Check, FileText, ImageUp } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
+import { useId, useMemo, useRef, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { DOCUMENT_ACCEPT, documentFileError } from "@/lib/validation/document";
@@ -16,10 +16,25 @@ const SAMPLES: Record<DocumentSide, { src: string; alt: string }> = {
 /** WEB-90: three tips for the photo. */
 const TIPS = ["All four corners in the frame", "Flat on a table, in daylight", "No glare on the name and number"];
 
-/** Preview of a chosen file: the image itself, or a file card for PDFs. Object URLs are released on change. */
+/**
+ * One object URL per chosen file. Kept for the page's life on purpose: revoking in an effect cleanup breaks
+ * the preview under React strict mode (effects re-run on the same memoised URL). A few photos at most.
+ */
+const previewUrls = new WeakMap<File, string>();
+function previewUrl(file: File): string {
+  let url = previewUrls.get(file);
+  if (!url) {
+    url = URL.createObjectURL(file);
+    previewUrls.set(file, url);
+  }
+  return url;
+}
+
+/** Preview of a chosen file: the image itself, or a file card for PDFs. */
 export function FilePreview({ file, className }: { file: File; className?: string }) {
-  const url = useMemo(() => (file.type.startsWith("image/") ? URL.createObjectURL(file) : null), [file]);
-  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
+  // An image is an image/* type, or a .jpg/.png whose type the browser didn't report.
+  const isImage = file.type.startsWith("image/") || /\.(jpe?g|png)$/i.test(file.name);
+  const url = useMemo(() => (isImage ? previewUrl(file) : null), [file, isImage]);
   if (url) {
     // Local blob previews can't go through the image optimizer.
     return (
