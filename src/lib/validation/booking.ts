@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { egyptianPhoneSchema, emailSchema } from "./common";
+import { egyptianPhoneSchema, emailSchema, samePhone } from "./common";
 
 /** Today as YYYY-MM-DD in Cairo time, for date-of-birth checks. */
 function cairoToday(): string {
@@ -75,3 +75,23 @@ export const emergencyContactSchema = z.object({
   name: z.string().trim().min(1, "Enter the contact's name."),
   mobile: egyptianPhoneSchema,
 });
+
+/** WEB-53: the typed signature is a full name. */
+export const signatureNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Type your full name to sign.")
+  .refine((value) => value.split(/\s+/).length >= 2, "Type your full name, at least two names.");
+
+/** WEB-54: guardian name and WhatsApp. The "must differ from the account" rule needs the account phone. */
+export function guardianSchema(accountPhone: string | null) {
+  return z
+    .object({
+      name: z.string().trim().min(1, "Enter the guardian's full name."),
+      whatsapp: egyptianPhoneSchema,
+    })
+    .refine((value) => !accountPhone || !samePhone(value.whatsapp, accountPhone), {
+      path: ["whatsapp"],
+      message: "Use a different number from your account's.",
+    });
+}
