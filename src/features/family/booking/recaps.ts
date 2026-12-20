@@ -1,5 +1,6 @@
 import type { TravellerDraft } from "@/stores/bookingDraftStore";
-import type { EmergencyContact, TravellerHealth } from "@/types";
+import { formatCairoDate } from "@/lib/format";
+import type { Booking, EmergencyContact, TravellerHealth } from "@/types";
 
 /** "Malak Hassan · Grade 11 · Modern English School" (design 05/08 recap line). */
 export function travellersRecap(travellers: TravellerDraft[]): string {
@@ -15,4 +16,17 @@ export function healthRecap(health: TravellerHealth, contact: EmergencyContact):
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** "Signed by Mona Hassan · 5 Dec 2026", plus "Pending permission" while the guardian has not signed. */
+export function slipRecap(booking: Booking): string {
+  const { permission } = booking;
+  if (permission.status === "awaiting_booker" || !permission.signedByName) return "Not signed yet";
+  const signed = [
+    `Signed by ${permission.signedByName}`,
+    permission.signedAt ? formatCairoDate(permission.signedAt) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return permission.status === "awaiting_guardian" ? `${signed} · Pending permission` : signed;
 }

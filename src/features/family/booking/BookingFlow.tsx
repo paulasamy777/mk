@@ -18,9 +18,10 @@ import { estimateSummary } from "./pricing";
 import { StepCard, type StepCardState } from "./StepCard";
 import { HoldNotice } from "./HoldNotice";
 import { StepHealth } from "./StepHealth";
+import { StepPermissionSlip } from "./StepPermissionSlip";
 import { StepWhoIsGoing } from "./StepWhoIsGoing";
 import { mapCreateError } from "./createErrors";
-import { healthRecap, travellersRecap } from "./recaps";
+import { healthRecap, slipRecap, travellersRecap } from "./recaps";
 import { toCreateInput, useCreateBooking } from "./useCreateBooking";
 
 const STEP_TITLES: Record<BookingStep, string> = {
@@ -91,6 +92,14 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
   // Bumped after a server error so the step forms remount with the new errors.
   const [formKey, setFormKey] = useState(0);
   const createBooking = useCreateBooking();
+  const bookingId = draft.booking?.id ?? null;
+  const bookingQuery = useQuery({
+    queryKey: queryKeys.me.trip(bookingId ?? "none"),
+    queryFn: () => api.me.trip(bookingId as string),
+    enabled: bookingId !== null,
+    // While the guardian has not signed, look again now and then so Pay unlocks by itself (WEB-54).
+    refetchInterval: (query) => (query.state.data?.permission.status === "awaiting_guardian" ? 15_000 : false),
+  });
 
   useEffect(() => {
     useBookingDraftStore.getState().start(slug, schoolCode);
@@ -225,7 +234,26 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                     }}
                   />
                 ) : null}
-                <StepCard number={3} title={STEP_TITLES[3]} state={stateOf(3, step)} />
+                <StepCard
+                  number={3}
+                  title={STEP_TITLES[3]}
+                  state={stateOf(3, step)}
+                  summary={bookingQuery.data ? slipRecap(bookingQuery.data) : undefined}
+                  onEdit={() => draft.goToStep(3)}
+                >
+                  {bookingQuery.data ? (
+                    <StepPermissionSlip
+                      trip={trip}
+                      booking={bookingQuery.data}
+                      account={account}
+                      onContinue={() => draft.goToStep(4)}
+                    />
+                  ) : bookingQuery.isError ? (
+                    <ErrorState error={bookingQuery.error} onRetry={() => void bookingQuery.refetch()} />
+                  ) : (
+                    <Skeleton className="h-64 w-full" />
+                  )}
+                </StepCard>
                 <StepCard number={4} title={STEP_TITLES[4]} state={stateOf(4, step)} />
               </>
             )}
