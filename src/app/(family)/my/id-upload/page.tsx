@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
-import { RouteStub } from "@/components/layout/RouteStub";
 import { RequireAuth } from "@/features/family/auth/RequireAuth";
+import { IdUpload } from "@/features/family/documents/IdUpload";
 
 // Owner: Dev B. WEB-90..94
-export const metadata: Metadata = { title: "ID upload" };
+export const metadata: Metadata = { title: "ID or passport" };
 
-export default function IDuploadPage() {
+interface Props {
+  searchParams: Promise<{ booking?: string | string[]; traveller?: string | string[]; state?: string | string[] }>;
+}
+
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() || null;
+
+export default async function IdUploadPage({ searchParams }: Props) {
+  const { booking, traveller, state } = await searchParams;
   return (
     <RequireAuth>
-      <RouteStub
-        title="ID upload"
-        owner="Dev B"
-        route="/my/id-upload"
-        srs="WEB-90..94"
-        designs={["20-ID-Upload-Choose-Document.jpg", "21-ID-Upload-Front.jpg", "22-ID-Upload-Check-and-Send.jpg", "23-ID-Upload-Submitted.jpg", "24-ID-Upload-Rejected-Retake.jpg"]}
-      />
+      <IdUpload bookingId={first(booking)} travellerId={first(traveller)} mockState={first(state)} />
     </RequireAuth>
   );
 }
