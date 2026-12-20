@@ -1,0 +1,161 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { api, isApiError, queryKeys } from "@/lib/api";
+import { useAuthStore } from "@/stores/authStore";
+import { useBookingDraftStore, type BookingStep } from "@/stores/bookingDraftStore";
+import type { Trip } from "@/types";
+import type { FieldErrors } from "../forms/fieldErrors";
+import { BookingSummary } from "./BookingSummary";
+import { estimateSummary } from "./pricing";
+import { StepCard, type StepCardState } from "./StepCard";
+import { StepWhoIsGoing } from "./StepWhoIsGoing";
+import { travellersRecap } from "./recaps";
+
+const STEP_TITLES: Record<BookingStep, string> = {
+  1: "Who is going",
+  2: "Health and emergency contact",
+  3: "Permission slip",
+  4: "Review and pay",
+};
+
+function stateOf(step: BookingStep, current: BookingStep): StepCardState {
+  if (step === current) return "open";
+  return step < current ? "done" : "upcoming";
+}
+
+function FlowSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-busy="true">
+      <span className="sr-only">Loading…</span>
+      <Skeleton className="h-5 w-48" />
+      <Skeleton className="h-14 w-64" />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-96 w-full" />
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+        <Skeleton className="hidden h-80 lg:block" />
+      </div>
+    </div>
+  );
+}
+
+/** Booking is not possible: closed or sold out (WEB-36). No waitlist. */
+function Unavailable({ trip, reason }: { trip: Pick<Trip, "slug" | "name">; reason: "closed" | "sold_out" }) {
+  return (
+    <Card className="flex flex-col items-start gap-4 sm:p-8">
+      <h2 className="text-2xl">{reason === "sold_out" ? "This trip is sold out." : "Booking for this trip is closed."}</h2>
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink href={`/trips/${trip.slug}`} variant="outline">
+          Back to {trip.name}
+        </ButtonLink>
+        <ButtonLink href="/trips" variant="secondary">
+          See other trips
+        </ButtonLink>
+      </div>
+    </Card>
+  );
+}
+
+interface BookingFlowProps {
+  slug: string;
+  /** School code from the trip page link (/book/<slug>?code=<schoolCode>). */
+  schoolCode: string | null;
+}
+
+/** WEB-50..57: the 4-step booking flow. The draft survives refresh and the sign-in round trip (WEB-44). */
+export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
+  const tripQuery = useQuery({ queryKey: queryKeys.trips.detail(slug), queryFn: () => api.trips.get(slug) });
+  const account = useAuthStore((s) => s.account);
+  const draft = useBookingDraftStore();
+  const [serverErrors, setServerErrors] = useState<FieldErrors>({});
+  const [serverMessage, setServerMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    useBookingDraftStore.getState().start(slug, schoolCode);
+  }, [slug, schoolCode]);
+
+  const trip = tripQuery.data;
+  const backHref = `/trips/${slug}`;
+
+  let body: ReactNode;
+  if (tripQuery.isPending || draft.tripSlug !== slug) {
+    body = <FlowSkeleton />;
+  } else if (tripQuery.isError || !trip) {
+    const notFound = isApiError(tripQuery.error) && tripQuery.error.status === 404;
+    body = notFound ? (
+      <ErrorState
+        title="We couldn't find this trip"
+        message="The link may be old. Find it again in the trips list."
+        className="mt-6"
+      />
+    ) : (
+      <ErrorState error={tripQuery.error} onRetry={() => void tripQuery.refetch()} className="mt-6" />
+    );
+  } else {
+    const schoolTrip = trip.visibility === "school";
+    const school = schoolTrip ? trip.school : null;
+    const blocked = !draft.booking && (trip.bookingState === "closed" || trip.bookingState === "sold_out");
+    const summary = estimateSummary(trip, draft.travellers.length, draft.addonIds, draft.paymentOption, draft.planId);
+    // A stale draft can't open a later step than its data allows.
+    const step: BookingStep =
+      draft.travellers.length === 0 ? 1 : !draft.booking && draft.step > 2 ? 2 : draft.step;
+
+    body = (
+      <>
+        <Link href={backHref} className="inline-flex items-center gap-2 text-sm text-muted hover:text-text">
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          <span className="break-words">{trip.name}</span>
+        </Link>
+        <h1 className="mt-4 text-5xl sm:text-6xl">Book a seat</h1>
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
+          <div className="flex min-w-0 flex-col gap-3">
+            {blocked ? (
+              <Unavailable trip={trip} reason={trip.bookingState === "sold_out" ? "sold_out" : "closed"} />
+            ) : (
+              <>
+                <StepCard
+                  number={1}
+                  title={STEP_TITLES[1]}
+                  state={stateOf(1, step)}
+                  summary={travellersRecap(draft.travellers)}
+                  onEdit={draft.booking ? undefined : () => draft.goToStep(1)}
+                >
+                  <StepWhoIsGoing
+                    initial={draft.travellers}
+                    school={school}
+                    schoolTrip={schoolTrip}
+                    accountEmail={account?.email ?? ""}
+                    serverErrors={serverErrors}
+                    serverMessage={serverMessage}
+                    onContinue={(travellers) => {
+                      setServerErrors({});
+                      setServerMessage(null);
+                      draft.setTravellers(travellers);
+                      draft.goToStep(2);
+                    }}
+                  />
+                </StepCard>
+                <StepCard number={2} title={STEP_TITLES[2]} state={stateOf(2, step)} />
+                <StepCard number={3} title={STEP_TITLES[3]} state={stateOf(3, step)} />
+                <StepCard number={4} title={STEP_TITLES[4]} state={stateOf(4, step)} />
+              </>
+            )}
+          </div>
+          <BookingSummary trip={trip} data={summary} />
+        </div>
+      </>
+    );
+  }
+
+  return <section className="container-page pt-8 pb-32 sm:pt-12 lg:pb-20">{body}</section>;
+}
