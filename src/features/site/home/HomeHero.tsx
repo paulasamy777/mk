@@ -14,7 +14,7 @@ const HERO_IMAGE = { src: "/images/trips/sokhna-watersports.jpg", alt: "Two stud
 export function HomeHero({ trips }: { trips: TripSummary[] | null }) {
   return (
     <section aria-labelledby="home-hero-title" className="relative isolate overflow-hidden">
-      <Image src={HERO_IMAGE.src} alt={HERO_IMAGE.alt} fill priority sizes="100vw" className="-z-10 object-cover" />
+      <Image src={HERO_IMAGE.src} alt={HERO_IMAGE.alt} fill preload sizes="100vw" className="-z-10 object-cover" />
       {/* Keeps the headline readable and fades into the page at the bottom. */}
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-ink/50 via-ink/40 to-ink" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/70 to-transparent" />
