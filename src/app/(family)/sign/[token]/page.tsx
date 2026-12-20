@@ -1,23 +1,14 @@
 import type { Metadata } from "next";
-import { RouteStub } from "@/components/layout/RouteStub";
+import { GuardianSign } from "@/features/family/sign/GuardianSign";
 
-// Owner: Dev B. WEB-120, WEB-121
+// Owner: Dev B. WEB-120, WEB-121. Public on purpose: guardians have no account. Noindex via the (family) layout.
+export const metadata: Metadata = { title: "Guardian permission" };
+
 interface Props {
   params: Promise<{ token: string }>;
 }
 
-export const metadata: Metadata = { title: "Guardian permission" };
-
-export default async function GuardianpermissionPage({ params }: Props) {
+export default async function GuardianPermissionPage({ params }: Props) {
   const { token } = await params;
-  return (
-    <RouteStub
-      title="Guardian permission"
-      owner="Dev B"
-      route="/sign/[token]"
-      srs="WEB-120, WEB-121"
-      designs={[]}
-      params={{ token }}
-    />
-  );
+  return <GuardianSign token={token} />;
 }
