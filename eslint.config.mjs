@@ -15,6 +15,9 @@ const WHITE_ON_YELLOW = "/(bg-yellow[^\"'`]*text-white|text-white[^\"'`]*bg-yell
 const goldenRules = {
   files: ["src/**/*.{ts,tsx}"],
   rules: {
+    // T3-grade type safety: no escape hatches, no dead code.
+    "@typescript-eslint/no-explicit-any": "error",
+    "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     "no-restricted-syntax": [
       "error",
       ...["Literal", "JSXText"].flatMap((node) => [
@@ -33,7 +36,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   goldenRules,
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "playwright-report/**", "test-results/**"]),
 ]);
 
 export default eslintConfig;
