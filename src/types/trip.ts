@@ -99,6 +99,12 @@ export interface TripUpdate {
   body: string;
 }
 
+/** The address always opens the newest version. */
+export interface TermsFile {
+  version: string;
+  url: string;
+}
+
 /** WEB-75: the private album. `url` works for a few minutes only. */
 export interface AlbumPhoto {
   id: string;
@@ -180,5 +186,7 @@ export interface Trip extends TripSummary {
   /** "Require parent/guardian permission" switch (WEB-54). */
   requireGuardian: boolean;
   documents: DocumentRequirement;
+  /** The signed PDFs behind the permission slip (DSH-87). null until staff upload one. */
+  terms: { agency: TermsFile | null; school: TermsFile | null };
   roomWithFriend: RoomWithFriendSettings;
 }

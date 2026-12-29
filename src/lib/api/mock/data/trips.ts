@@ -49,6 +49,10 @@ const baseTrip = {
   updates: [],
   requireGuardian: false,
   documents: { required: false, deadline: null },
+  terms: {
+    agency: { version: "3", url: "/images/06-TripIt-Logo.png" },
+    school: null,
+  },
   roomWithFriend: {
     enabled: false,
     opensAt: null,

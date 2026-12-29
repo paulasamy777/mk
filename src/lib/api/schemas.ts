@@ -93,6 +93,8 @@ const lateFee = z.discriminatedUnion("kind", [
   }),
 ]);
 
+const termsFile = z.object({ version: z.string(), url: z.string() });
+
 export const tripSchema = tripSummarySchema.extend({
   status: z.enum(["draft", "published", "archived"]),
   summary: z.string(),
@@ -164,6 +166,10 @@ export const tripSchema = tripSummarySchema.extend({
     }),
   ),
   requireGuardian: z.boolean(),
+  terms: z.object({
+    agency: termsFile.nullable(),
+    school: termsFile.nullable(),
+  }),
   documents: z.object({
     required: z.boolean(),
     deadline: isoDateTime.nullable(),
