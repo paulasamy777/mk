@@ -102,6 +102,8 @@ export interface TripItApi {
     cancelRequest(id: string, input: { reason: string }): Promise<void>;
     /** WEB-75: news and photos of the trip. The photo links work for a few minutes only. */
     moments(id: string): Promise<TripMoments>;
+    /** The receipt as a PDF. The link works for a few minutes only. */
+    receipt(id: string): Promise<{ url: string; fileName: string }>;
     setPhotoConsent(id: string, consent: boolean): Promise<TripMoments>;
     /** WEB-43. A new email has to be confirmed again. */
     save(input: Partial<Omit<SignUpInput, "password">>): Promise<Account>;

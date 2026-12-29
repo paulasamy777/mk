@@ -1,15 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Check, Download } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { api, isApiError, queryKeys } from "@/lib/api";
+import { api, getErrorMessage, isApiError, queryKeys } from "@/lib/api";
 import {
   CAIRO_TIME_ZONE,
   FEES_INCLUDED_LABEL,
@@ -19,6 +19,7 @@ import {
 import type { Booking, BookingCode } from "@/types";
 import { useUnauthorizedRedirect } from "../auth/useUnauthorizedRedirect";
 import { tripDatesLabel } from "../booking/tripDates";
+import { FormAlert } from "../forms/FormAlert";
 import { QrCode } from "./QrCode";
 import { WalletButtons } from "./WalletButtons";
 import { manageHref, WhatsNext } from "./WhatsNext";
@@ -119,6 +120,32 @@ function Pass({
         <p className="text-sm opacity-80">Show at the coach door</p>
       </div>
     </div>
+  );
+}
+
+/** UX-42: the same receipt as a PDF, made by the API at that moment. */
+function DownloadReceipt({ bookingId }: { bookingId: string }) {
+  const receipt = useMutation({
+    mutationFn: () => api.me.receipt(bookingId),
+    // The API sends it as a download, so this page stays open.
+    onSuccess: ({ url }) => window.location.assign(url),
+  });
+  return (
+    <>
+      {receipt.isError ? (
+        <FormAlert>{getErrorMessage(receipt.error)}</FormAlert>
+      ) : null}
+      <Button
+        variant="secondary"
+        size="lg"
+        className="w-full"
+        iconLeft={<Download aria-hidden="true" className="size-4" />}
+        onClick={() => receipt.mutate()}
+        disabled={receipt.isPending}
+      >
+        {receipt.isPending ? "Preparing…" : "Download receipt"}
+      </Button>
+    </>
   );
 }
 
@@ -305,6 +332,7 @@ export function BoardingPass({ code }: { code: string }) {
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <Receipt booking={b} dates={dates} />
+            {b.canManage ? <DownloadReceipt bookingId={b.id} /> : null}
             <ButtonLink
               href="/my"
               variant="outline"
