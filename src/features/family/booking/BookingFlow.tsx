@@ -210,14 +210,16 @@ export function BookingFlow({ slug, schoolCode }: BookingFlowProps) {
                     pending={createBooking.isPending}
                     serverErrors={stepTwoErrors}
                     serverMessage={stepTwoMessage}
+                    onChoice={({ addonIds, paymentOption, planId }) => {
+                      draft.setAddons(addonIds);
+                      draft.setPayment(paymentOption, planId);
+                    }}
                     onSubmit={(values) => {
                       const store = useBookingDraftStore.getState();
                       store.setHealth(values.health);
                       store.setEmergencyContact(values.emergencyContact);
                       store.setPayment(values.paymentOption, values.planId);
-                      for (const id of trip.addons.map((a) => a.id)) {
-                        if (values.addonIds.includes(id) !== store.addonIds.includes(id)) store.toggleAddon(id);
-                      }
+                      store.setAddons(values.addonIds);
                       setStepTwoMessage(null);
                       createBooking.mutate(toCreateInput(slug, draft.schoolCode, draft.travellers, values), {
                         onSuccess: (booking) => {

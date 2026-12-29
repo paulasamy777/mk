@@ -64,7 +64,7 @@ interface BookingDraftState {
   setHealth: (health: Partial<TravellerHealth>) => void;
   setEmergencyContact: (contact: Partial<EmergencyContact>) => void;
   setSlip: (slip: Partial<SlipDraft>) => void;
-  toggleAddon: (addonId: string) => void;
+  setAddons: (addonIds: string[]) => void;
   setPayment: (paymentOption: PaymentOption, planId?: string | null) => void;
   setBooking: (booking: CreatedBookingRef | null) => void;
   setOwner: (ownerId: string | null) => void;
@@ -113,12 +113,7 @@ export const useBookingDraftStore = create<BookingDraftState>()(
       setEmergencyContact: (contact) =>
         set((state) => ({ emergencyContact: { ...state.emergencyContact, ...contact } })),
       setSlip: (slip) => set((state) => ({ slip: { ...state.slip, ...slip } })),
-      toggleAddon: (addonId) =>
-        set((state) => ({
-          addonIds: state.addonIds.includes(addonId)
-            ? state.addonIds.filter((id) => id !== addonId)
-            : [...state.addonIds, addonId],
-        })),
+      setAddons: (addonIds) => set({ addonIds }),
       setPayment: (paymentOption, planId = null) =>
         set({ paymentOption, planId: paymentOption === "full" ? null : planId }),
       setBooking: (booking) => set({ booking }),

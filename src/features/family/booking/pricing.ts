@@ -1,6 +1,7 @@
 import { formatCairoDate, formatEgpFromPiastres } from "@/lib/format";
 import type { BookingReview } from "@/lib/api";
 import type { Booking, PaymentOption, Piastres, Trip } from "@/types";
+import { discountAmount } from "@/features/site/trip/trip";
 
 export interface SummaryLine {
   label: string;
@@ -37,9 +38,18 @@ export function enabledOptions(trip: Trip): PaymentOption[] {
   return options;
 }
 
+/** What one traveller saves by paying in full. When the two discounts do not go together, the better one counts (WEB-34). */
+export function fullDiscount(trip: Pick<Trip, "price" | "discounts">, isSibling: boolean): Piastres {
+  const { payInFull, sibling } = trip.discounts;
+  const full = payInFull ? discountAmount(payInFull, trip.price) : 0;
+  const brother = isSibling && sibling ? discountAmount(sibling, trip.price) : 0;
+  return sibling?.stacksWithPayInFull ? Math.min(trip.price, full + brother) : Math.max(full, brother);
+}
+
 /**
  * Summary before the booking exists (steps 1–2), from the trip's own prices.
- * Discounts are not applied here: the review step shows the API's totals (GET /bookings/:id/review).
+ * Paying in full counts its discounts, as on the trip page. A sibling discount on a deposit changes the
+ * installments, so that one waits for the API's totals (GET /bookings/:id/review).
  * Add-ons are counted per traveller and paid with the first installment (DSH-82).
  */
 export function estimateSummary(
@@ -68,7 +78,9 @@ export function estimateSummary(
       later: laterText(plan.installments.map((i) => ({ amount: i.amount * n, dueDate: i.dueDate }))),
     };
   }
-  return { lines, total, dueNow: total, dueLabel: "Due today", later: null };
+  const discount = Array.from({ length: n }, (_, index) => fullDiscount(trip, index > 0)).reduce((sum, amount) => sum + amount, 0);
+  if (discount > 0) lines.push({ label: "Discount", amount: -discount });
+  return { lines, total: total - discount, dueNow: total - discount, dueLabel: "Due today", later: null };
 }
 
 /** Summary once the booking exists: the API's review totals (WEB-55) and the booking's own installments. */
