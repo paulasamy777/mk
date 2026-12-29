@@ -57,7 +57,7 @@ export function WhereWhenStep({
         }
       >
         <legend className="text-lg font-semibold">Destination</legend>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           {tiles.map((tile) => {
             const checked = draft.destinationId === tile.id;
             return (
@@ -87,7 +87,7 @@ export function WhereWhenStep({
                       alt=""
                       fill
                       unoptimized={isRemoteImage(tile.image.src)}
-                      sizes="(min-width: 1024px) 140px, 45vw"
+                      sizes="(min-width: 1280px) 140px, 45vw"
                       className="object-cover"
                     />
                   ) : (
