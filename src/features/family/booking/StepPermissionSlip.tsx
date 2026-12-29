@@ -11,7 +11,7 @@ import { api, getErrorMessage, queryKeys } from "@/lib/api";
 import { formatCairoDateTime } from "@/lib/format";
 import { guardianSchema, signatureNameSchema } from "@/lib/validation/booking";
 import { useBookingDraftStore } from "@/stores/bookingDraftStore";
-import type { Account, Booking, Trip } from "@/types";
+import type { Account, Booking, Trip, TermsFile } from "@/types";
 import { CheckCard } from "../forms/CheckCard";
 import { FormAlert } from "../forms/FormAlert";
 import { apiFieldErrors, hasFieldErrors, zodFieldErrors, type FieldErrors } from "../forms/fieldErrors";
@@ -46,6 +46,8 @@ function TermsText({ terms }: { terms: SlipTerms }) {
 interface TermsBlockProps {
   index: number;
   terms: SlipTerms;
+  /** The PDF that staff uploaded. */
+  file: TermsFile | null;
   ticked: boolean;
   name: string;
   date: string;
@@ -54,7 +56,7 @@ interface TermsBlockProps {
   onName: (value: string) => void;
 }
 
-function TermsBlock({ index, terms, ticked, name, date, errors, onTick, onName }: TermsBlockProps) {
+function TermsBlock({ index, terms, file, ticked, name, date, errors, onTick, onName }: TermsBlockProps) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-w-0 flex-col gap-4 rounded-card border border-line bg-surface-2 p-4 sm:p-5">
@@ -70,6 +72,17 @@ function TermsBlock({ index, terms, ticked, name, date, errors, onTick, onName }
           Open full text<span className="sr-only">: {terms.title}</span>
         </button>
       </div>
+      {file ? (
+        <a
+          href={file.url}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-yellow underline-offset-4 hover:underline"
+        >
+          Read the complete terms (PDF, version {file.version})
+          <span className="sr-only">: {terms.title}, opens in a new tab</span>
+        </a>
+      ) : null}
       <div className="max-h-36 overflow-y-auto rounded-xl bg-ink p-4" tabIndex={0} aria-label={terms.title}>
         <TermsText terms={terms} />
       </div>
@@ -248,6 +261,7 @@ export function StepPermissionSlip({ trip, booking, account, onContinue }: StepP
           key={terms.key}
           index={i + 1}
           terms={terms}
+          file={trip.terms[terms.key]}
           ticked={ticks[terms.key]}
           name={names[terms.key]}
           date={date}
