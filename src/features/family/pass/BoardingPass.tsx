@@ -10,7 +10,12 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { api, isApiError, queryKeys } from "@/lib/api";
-import { CAIRO_TIME_ZONE, FEES_INCLUDED_LABEL, formatCairoDateTime, formatEgpFromPiastres } from "@/lib/format";
+import {
+  CAIRO_TIME_ZONE,
+  FEES_INCLUDED_LABEL,
+  formatCairoDateTime,
+  formatEgpFromPiastres,
+} from "@/lib/format";
 import type { Booking, BookingCode } from "@/types";
 import { useUnauthorizedRedirect } from "../auth/useUnauthorizedRedirect";
 import { tripDatesLabel } from "../booking/tripDates";
@@ -19,48 +24,97 @@ import { WalletButtons } from "./WalletButtons";
 import { manageHref, WhatsNext } from "./WhatsNext";
 
 const cairo = (value: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: CAIRO_TIME_ZONE, ...options }).format(new Date(value));
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: CAIRO_TIME_ZONE,
+    ...options,
+  }).format(new Date(value));
 
-function PassField({ label, children }: { label: string; children: ReactNode }) {
+function PassField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div className="min-w-0">
-      <p className="text-[0.6875rem] font-semibold tracking-[0.2em] uppercase opacity-70">{label}</p>
+      <p className="text-[0.6875rem] font-semibold tracking-[0.2em] uppercase opacity-70">
+        {label}
+      </p>
       <p className="mt-1 font-semibold break-words">{children}</p>
     </div>
   );
 }
 
 /** The yellow boarding pass (design 12). Ink text on yellow only (UX-02). */
-function Pass({ booking, destination }: { booking: Booking; destination: string | null }) {
+function Pass({
+  booking,
+  destination,
+}: {
+  booking: Booking;
+  destination: string | null;
+}) {
   return (
     <div className="grid overflow-hidden rounded-card bg-yellow text-on-yellow md:grid-cols-[minmax(0,1fr)_15rem]">
       <div className="flex min-w-0 flex-col gap-6 p-5 sm:p-8">
         <div className="flex items-start justify-between gap-4">
-          <Image src="/images/07-TripIt-Logo-Ink.png" alt="TripIt" width={503} height={536} className="h-10 w-auto" />
-          <p className="text-xs font-semibold tracking-[0.2em] uppercase">Boarding pass</p>
+          <Image
+            src="/images/07-TripIt-Logo-Ink.png"
+            alt="TripIt"
+            width={503}
+            height={536}
+            className="h-10 w-auto"
+          />
+          <p className="text-xs font-semibold tracking-[0.2em] uppercase">
+            Boarding pass
+          </p>
         </div>
         <div className="min-w-0">
-          <p className="text-[0.6875rem] font-semibold tracking-[0.2em] uppercase opacity-70">Trip</p>
-          <p className="mt-1 font-display text-3xl font-bold break-words sm:text-4xl">{booking.tripName}</p>
-          {destination ? <p className="mt-1 text-sm opacity-80">{destination}</p> : null}
+          <p className="text-[0.6875rem] font-semibold tracking-[0.2em] uppercase opacity-70">
+            Trip
+          </p>
+          <p className="mt-1 font-display text-3xl font-bold break-words sm:text-4xl">
+            {booking.tripName}
+          </p>
+          {destination ? (
+            <p className="mt-1 text-sm opacity-80">{destination}</p>
+          ) : null}
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div className="col-span-2 sm:col-span-1">
-            <PassField label={booking.travellers.length > 1 ? "Travellers" : "Traveller"}>
+            <PassField
+              label={booking.travellers.length > 1 ? "Travellers" : "Traveller"}
+            >
               {booking.travellers.map((t) => t.fullName).join(", ")}
             </PassField>
           </div>
           <PassField label="Date">
-            {cairo(booking.departureAt, { weekday: "short", day: "numeric", month: "short" })}
+            {cairo(booking.departureAt, {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            })}
           </PassField>
-          <PassField label="Leaves">
-            {cairo(booking.departureAt, { hour: "numeric", minute: "2-digit", hour12: true })}
-          </PassField>
+          {booking.hasDepartureTime ? (
+            <PassField label="Leaves">
+              {cairo(booking.departureAt, {
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true,
+              })}
+            </PassField>
+          ) : null}
         </div>
       </div>
       <div className="flex flex-col items-center justify-center gap-3 border-t-2 border-dashed border-on-yellow/40 p-6 md:border-t-0 md:border-l-2">
-        <QrCode value={booking.boardingCode} label={`Boarding QR code for ${booking.code}`} className="size-36" />
-        <p className="text-[0.6875rem] font-semibold tracking-[0.2em] uppercase opacity-70">Booking</p>
+        <QrCode
+          value={booking.boardingCode}
+          label={`Boarding QR code for ${booking.code}`}
+          className="size-36"
+        />
+        <p className="text-[0.6875rem] font-semibold tracking-[0.2em] uppercase opacity-70">
+          Booking
+        </p>
         <p className="font-display text-2xl font-bold">{booking.code}</p>
         <p className="text-sm opacity-80">Show at the coach door</p>
       </div>
@@ -69,7 +123,13 @@ function Pass({ booking, destination }: { booking: Booking; destination: string 
 }
 
 /** Receipt with face amounts only (PAY-01): what was paid and what is still to pay. */
-function Receipt({ booking, dates }: { booking: Booking; dates: string | null }) {
+function Receipt({
+  booking,
+  dates,
+}: {
+  booking: Booking;
+  dates: string | null;
+}) {
   const paid = booking.installments.filter((i) => i.status === "paid");
   const unpaid = booking.installments.filter((i) => i.status !== "paid");
   const lastPaidAt = paid
@@ -81,8 +141,14 @@ function Receipt({ booking, dates }: { booking: Booking; dates: string | null })
     <div className="rounded-card border border-line bg-surface-1 p-5 font-mono text-sm sm:p-6">
       <div className="text-center font-sans">
         <p className="text-lg font-semibold">TripIt</p>
-        <p className="text-muted">{[booking.tripName, dates].filter(Boolean).join(" · ")}</p>
-        {lastPaidAt ? <p className="mt-2 font-mono text-muted">{formatCairoDateTime(lastPaidAt)}</p> : null}
+        <p className="text-muted">
+          {[booking.tripName, dates].filter(Boolean).join(" · ")}
+        </p>
+        {lastPaidAt ? (
+          <p className="mt-2 font-mono text-muted">
+            {formatCairoDateTime(lastPaidAt)}
+          </p>
+        ) : null}
         <p className="font-mono text-muted">#{booking.code}</p>
       </div>
       <dl className="mt-4 flex flex-col gap-3 border-t border-dashed border-line pt-4">
@@ -91,12 +157,16 @@ function Receipt({ booking, dates }: { booking: Booking; dates: string | null })
             <dt className="min-w-0 font-sans break-words">
               {i.label} · {i.sequence} of {booking.installments.length}
             </dt>
-            <dd className="shrink-0">{formatEgpFromPiastres(i.amount + i.lateFee)}</dd>
+            <dd className="shrink-0">
+              {formatEgpFromPiastres(i.amount + i.lateFee)}
+            </dd>
           </div>
         ))}
         {booking.addons.map((addon) => (
           <div key={addon.id} className="flex justify-between gap-4 text-muted">
-            <dt className="min-w-0 font-sans break-words">{addon.name} (add-on)</dt>
+            <dt className="min-w-0 font-sans break-words">
+              {addon.name} (add-on)
+            </dt>
             <dd className="shrink-0">included</dd>
           </div>
         ))}
@@ -104,13 +174,16 @@ function Receipt({ booking, dates }: { booking: Booking; dates: string | null })
       <dl className="mt-4 flex flex-col gap-2 border-t border-dashed border-line pt-4">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="font-sans">Total paid</dt>
-          <dd className="text-xl">{formatEgpFromPiastres(booking.totals.paid)}</dd>
+          <dd className="text-xl">
+            {formatEgpFromPiastres(booking.totals.paid)}
+          </dd>
         </div>
         {unpaid.length > 0 ? (
           <div className="flex justify-between gap-4 font-sans">
             <dt className="text-muted">Still to pay</dt>
             <dd className="text-end">
-              {formatEgpFromPiastres(booking.totals.outstanding)} in {unpaid.length} installment
+              {formatEgpFromPiastres(booking.totals.outstanding)} in{" "}
+              {unpaid.length} installment
               {unpaid.length === 1 ? "" : "s"}
             </dd>
           </div>
@@ -158,7 +231,10 @@ export function BoardingPass({ code }: { code: string }) {
           action={<ButtonLink href="/my">Go to My trips</ButtonLink>}
         />
       ) : (
-        <ErrorState error={booking.error} onRetry={() => void booking.refetch()} />
+        <ErrorState
+          error={booking.error}
+          onRetry={() => void booking.refetch()}
+        />
       );
   } else if (booking.data.status !== "confirmed") {
     const b = booking.data;
@@ -182,7 +258,7 @@ export function BoardingPass({ code }: { code: string }) {
   } else {
     const b = booking.data;
     const firstName = b.travellers[0]?.fullName.split(/\s+/)[0] ?? "";
-    const dates = trip.data ? tripDatesLabel(trip.data.startDate, trip.data.endDate) : null;
+    const dates = tripDatesLabel(b.startDate, b.endDate);
     body = (
       <>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -192,16 +268,49 @@ export function BoardingPass({ code }: { code: string }) {
           </Badge>
           <span className="text-sm text-muted">Booking {b.code}</span>
         </div>
-        <h1 className="mt-4 text-5xl break-words sm:text-7xl">You&apos;re going{firstName ? `, ${firstName}` : ""}.</h1>
+        <h1 className="mt-4 text-5xl break-words sm:text-7xl">
+          You&apos;re going{firstName ? `, ${firstName}` : ""}.
+        </h1>
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
           <div className="flex min-w-0 flex-col gap-6">
-            <Pass booking={b} destination={trip.data?.destination.name ?? null} />
+            <Pass
+              booking={b}
+              destination={trip.data?.destination.name ?? null}
+            />
+            {b.siblings.length > 0 ? (
+              <nav
+                aria-label="Other boarding passes"
+                className="flex flex-col gap-3"
+              >
+                <p className="text-sm text-muted">
+                  Everyone has their own pass. Open the others here.
+                </p>
+                <ul className="flex flex-wrap gap-2">
+                  {b.siblings.map((sibling) => (
+                    <li key={sibling.code}>
+                      <ButtonLink
+                        href={`/booking/${sibling.code}`}
+                        variant="outline"
+                        size="sm"
+                      >
+                        {sibling.fullName}
+                      </ButtonLink>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
             <WalletButtons bookingId={b.id} />
             <WhatsNext booking={b} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <Receipt booking={b} dates={dates} />
-            <ButtonLink href="/my" variant="outline" size="lg" className="w-full">
+            <ButtonLink
+              href="/my"
+              variant="outline"
+              size="lg"
+              className="w-full"
+            >
               Go to My trips
             </ButtonLink>
           </div>

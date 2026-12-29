@@ -32,8 +32,10 @@ export function ToDoCard({ booking }: { booking: Booking }) {
   const now = useNow(60_000);
   const docs = booking.documents;
   const room = booking.room;
-  if (docs.length === 0 && !room) return null;
-  const left = docs.filter((d) => d.status === "missing" || d.status === "rejected").length;
+  if (docs.length === 0 && !(room && booking.canManage)) return null;
+  const left = docs.filter(
+    (d) => d.status === "missing" || d.status === "rejected",
+  ).length;
 
   return (
     <Card className="flex flex-col gap-4">
@@ -42,14 +44,23 @@ export function ToDoCard({ booking }: { booking: Booking }) {
         {left > 0 ? <Badge tone="yellow">{left} left</Badge> : null}
       </div>
       {docs.map((doc) => {
-        const traveller = booking.travellers.find((t) => t.id === doc.travellerId);
-        const days = doc.deadline && now !== null ? daysUntil(doc.deadline, now) : null;
+        const traveller = booking.travellers.find(
+          (t) => t.id === doc.travellerId,
+        );
+        const days =
+          doc.deadline && now !== null ? daysUntil(doc.deadline, now) : null;
         const todo = doc.status === "missing" || doc.status === "rejected";
         const badge = DOC_BADGE[doc.status];
         return (
-          <div key={doc.id} className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4">
+          <div
+            key={doc.id}
+            className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4"
+          >
             <div className="flex items-start gap-3">
-              <FileText aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted" />
+              <FileText
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0 text-muted"
+              />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold break-words">
                   {doc.status === "rejected"
@@ -59,19 +70,25 @@ export function ToDoCard({ booking }: { booking: Booking }) {
                 <p className="text-sm text-muted">
                   {[
                     booking.travellers.length > 1 ? traveller?.fullName : null,
-                    doc.deadline ? `Due ${formatCairoDate(doc.deadline)}` : null,
-                    todo && days !== null && days >= 0 ? `${days} days left` : null,
+                    doc.deadline
+                      ? `Due ${formatCairoDate(doc.deadline)}`
+                      : null,
+                    todo && days !== null && days >= 0
+                      ? `${days} days left`
+                      : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
                 {doc.status === "rejected" && doc.rejection ? (
-                  <p className="mt-1 text-sm text-error">{doc.rejection.reason}</p>
+                  <p className="mt-1 text-sm text-error">
+                    {doc.rejection.reason}
+                  </p>
                 ) : null}
               </div>
               <Badge tone={badge.tone}>{badge.label}</Badge>
             </div>
-            {todo ? (
+            {todo && booking.canManage ? (
               <ButtonLink
                 href={`${idUploadHref(booking)}&traveller=${encodeURIComponent(doc.travellerId)}`}
                 className="w-full"
@@ -83,7 +100,7 @@ export function ToDoCard({ booking }: { booking: Booking }) {
           </div>
         );
       })}
-      {room ? (
+      {room && booking.canManage ? (
         <Link
           href={roomHref(booking)}
           className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 p-4 hover:border-muted"
