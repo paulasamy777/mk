@@ -19,7 +19,11 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const isoDateTime = z.string().min(10);
 
 const imageRef = z.object({ src: z.string().nullable(), alt: z.string() });
-const destination = z.object({ id: z.string(), name: z.string(), image: imageRef });
+const destination = z.object({
+  id: z.string(),
+  name: z.string(),
+  image: imageRef,
+});
 const schoolRef = z.object({ id: z.string(), name: z.string() });
 
 const seats = z.object({
@@ -47,14 +51,26 @@ export const tripSummarySchema = z.object({
 
 /** Fixed discounts are integer piastres; percentages are 0..100, so a price can never go negative. */
 const discountRule = z
-  .object({ kind: z.enum(["percent", "fixed"]), value: z.number().nonnegative() })
-  .refine((rule) => (rule.kind === "fixed" ? Number.isInteger(rule.value) : rule.value <= 100), {
-    message: "Fixed discounts are integer piastres; percentages are at most 100.",
-  });
+  .object({
+    kind: z.enum(["percent", "fixed"]),
+    value: z.number().nonnegative(),
+  })
+  .refine(
+    (rule) =>
+      rule.kind === "fixed" ? Number.isInteger(rule.value) : rule.value <= 100,
+    {
+      message:
+        "Fixed discounts are integer piastres; percentages are at most 100.",
+    },
+  );
 
 const lateFee = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("none") }),
-  z.object({ kind: z.literal("fixed"), amount: piastres, graceDays: z.number().int() }),
+  z.object({
+    kind: z.literal("fixed"),
+    amount: piastres,
+    graceDays: z.number().int(),
+  }),
   z.object({
     kind: z.literal("percentage"),
     percent: z.number(),
@@ -63,6 +79,7 @@ const lateFee = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("growing"),
+    initial: piastres,
     amount: piastres,
     per: z.enum(["day", "week"]),
     graceDays: z.number().int(),
@@ -79,24 +96,45 @@ export const tripSchema = tripSummarySchema.extend({
       id: z.string(),
       name: z.string(),
       deposit: piastres,
-      installments: z.array(z.object({ label: z.string(), amount: piastres, dueDate: isoDate })),
+      installments: z.array(
+        z.object({ label: z.string(), amount: piastres, dueDate: isoDate }),
+      ),
     }),
   ),
   lateFee,
   cancellationTiers: z.array(
-    z.object({ minDaysBeforeDeparture: z.number().int(), refundPercent: z.number().min(0).max(100) }),
+    z.object({
+      minDaysBeforeDeparture: z.number().int(),
+      refundPercent: z.number().min(0).max(100),
+    }),
   ),
   discounts: z.object({
     payInFull: discountRule.nullable(),
     sibling: z
-      .object({ kind: z.enum(["percent", "fixed"]), value: z.number().nonnegative(), stacksWithPayInFull: z.boolean() })
-      .refine((rule) => (rule.kind === "fixed" ? Number.isInteger(rule.value) : rule.value <= 100), {
-        message: "Fixed discounts are integer piastres; percentages are at most 100.",
+      .object({
+        kind: z.enum(["percent", "fixed"]),
+        value: z.number().nonnegative(),
+        stacksWithPayInFull: z.boolean(),
       })
+      .refine(
+        (rule) =>
+          rule.kind === "fixed"
+            ? Number.isInteger(rule.value)
+            : rule.value <= 100,
+        {
+          message:
+            "Fixed discounts are integer piastres; percentages are at most 100.",
+        },
+      )
       .nullable(),
   }),
   addons: z.array(
-    z.object({ id: z.string(), name: z.string(), description: z.string().optional(), price: piastres }),
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string().optional(),
+      price: piastres,
+    }),
   ),
   itinerary: z.array(
     z.object({
@@ -111,9 +149,19 @@ export const tripSchema = tripSummarySchema.extend({
   included: z.array(z.string()),
   notIncluded: z.array(z.string()),
   importantInfo: z.array(z.string()),
-  updates: z.array(z.object({ id: z.string(), postedAt: isoDateTime, title: z.string(), body: z.string() })),
+  updates: z.array(
+    z.object({
+      id: z.string(),
+      postedAt: isoDateTime,
+      title: z.string(),
+      body: z.string(),
+    }),
+  ),
   requireGuardian: z.boolean(),
-  documents: z.object({ required: z.boolean(), deadline: isoDateTime.nullable() }),
+  documents: z.object({
+    required: z.boolean(),
+    deadline: isoDateTime.nullable(),
+  }),
   roomWithFriend: z.object({
     enabled: z.boolean(),
     opensAt: isoDateTime.nullable(),
@@ -131,7 +179,9 @@ export const resolveCodeSchema = z.object({
   schoolName: z.string(),
 });
 
-const faqEntries = z.array(z.object({ id: z.string(), question: z.string(), answer: z.string() }));
+const faqEntries = z.array(
+  z.object({ id: z.string(), question: z.string(), answer: z.string() }),
+);
 
 export const siteContentSchema = z.object({
   contactLine: z.string(),
@@ -139,13 +189,27 @@ export const siteContentSchema = z.object({
   whatsappUrl: z.string().nullable(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
-  social: z.object({ instagram: z.string().nullable(), tiktok: z.string().nullable() }),
+  social: z.object({
+    instagram: z.string().nullable(),
+    tiktok: z.string().nullable(),
+  }),
   homeStats: z.array(z.object({ label: z.string(), value: z.string() })),
   partnerSchools: z.array(schoolRef),
   destinations: z.array(destination),
   gallery: z.array(imageRef),
-  films: z.array(z.object({ id: z.string(), title: z.string(), thumbnail: imageRef, url: z.string() })),
-  faq: z.object({ parents: faqEntries, schools: faqEntries, students: faqEntries }),
+  films: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      thumbnail: imageRef,
+      url: z.string(),
+    }),
+  ),
+  faq: z.object({
+    parents: faqEntries,
+    schools: faqEntries,
+    students: faqEntries,
+  }),
   wallet: z.object({ apple: z.boolean(), google: z.boolean() }),
 });
 
@@ -163,11 +227,15 @@ export const estimateRulesSchema = z.array(
         perStudentPerDay: piastres,
       }),
     ),
-    extras: z.array(z.object({ id: z.string(), name: z.string(), perStudent: piastres })),
+    extras: z.array(
+      z.object({ id: z.string(), name: z.string(), perStudent: piastres }),
+    ),
   }),
 );
 
-export const planSubmitResponseSchema = z.object({ requestId: z.string().min(1) });
+export const planSubmitResponseSchema = z.object({
+  requestId: z.string().min(1),
+});
 
 // Compile-time guard: each schema's output must be assignable to the shared type (and back).
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

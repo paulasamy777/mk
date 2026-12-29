@@ -15,7 +15,10 @@ import { mockDestinations } from "./site";
 
 const [sokhna, fayoum, rasSudr, galala] = mockDestinations;
 
-export const MOCK_SCHOOL_CODES: Record<string, { schoolId: string; schoolName: string; slug: string }> = {
+export const MOCK_SCHOOL_CODES: Record<
+  string,
+  { schoolId: string; schoolName: string; slug: string }
+> = {
   RIVERSIDE27: {
     schoolId: "sch-riverside",
     schoolName: "Riverside International School",
@@ -28,14 +31,31 @@ const baseTrip = {
   lateFee: { kind: "none" },
   discounts: { payInFull: null, sibling: null },
   addons: [],
-  transportAndStay: ["Air-conditioned coach from school", "Hotel rooms of 3 to 4 students"],
-  included: ["Transport", "Accommodation", "All meals listed in the itinerary", "Activities"],
+  transportAndStay: [
+    "Air-conditioned coach from school",
+    "Hotel rooms of 3 to 4 students",
+  ],
+  included: [
+    "Transport",
+    "Accommodation",
+    "All meals listed in the itinerary",
+    "Activities",
+  ],
   notIncluded: ["Personal spending", "Optional add-ons"],
-  importantInfo: ["Bring your National ID or passport.", "Departure is from the school gate."],
+  importantInfo: [
+    "Bring your National ID or passport.",
+    "Departure is from the school gate.",
+  ],
   updates: [],
   requireGuardian: false,
   documents: { required: false, deadline: null },
-  roomWithFriend: { enabled: false, opensAt: null, closesAt: null, peerLimit: 1, closedByAdmin: false },
+  roomWithFriend: {
+    enabled: false,
+    opensAt: null,
+    closesAt: null,
+    peerLimit: 1,
+    closedByAdmin: false,
+  },
   cancellationTiers: [
     { minDaysBeforeDeparture: 30, refundPercent: 100 },
     { minDaysBeforeDeparture: 14, refundPercent: 50 },
@@ -50,8 +70,12 @@ export const mockTrips: Trip[] = [
     slug: "fayoum-desert-escape",
     name: "Fayoum Desert Escape",
     destination: fayoum,
-    coverImage: { src: "/images/trips/fayoum-desert-escape.jpg", alt: "Aerial view of the Fayoum lake and dunes" },
-    summary: "Three days of dunes, Wadi El Rayan waterfalls and a night camp under the stars.",
+    coverImage: {
+      src: "/images/trips/fayoum-desert-escape.jpg",
+      alt: "Aerial view of the Fayoum lake and dunes",
+    },
+    summary:
+      "Three days of dunes, Wadi El Rayan waterfalls and a night camp under the stars.",
     startDate: "2027-03-12",
     endDate: "2027-03-14",
     visibility: "school",
@@ -83,7 +107,8 @@ export const mockTrips: Trip[] = [
       {
         day: 1,
         title: "Drive to Fayoum",
-        description: "Leave school at 7 AM, lunch at the lake, sandboarding at sunset.",
+        description:
+          "Leave school at 7 AM, lunch at the lake, sandboarding at sunset.",
         meals: ["lunch", "dinner"],
         overnight: "Desert camp",
       },
@@ -126,7 +151,10 @@ export const mockTrips: Trip[] = [
     slug: "sokhna-sea-days",
     name: "Sokhna Sea Days",
     destination: sokhna,
-    coverImage: { src: "/images/trips/sokhna-sea-days.jpg", alt: "Students on a banana boat at Ain Sokhna" },
+    coverImage: {
+      src: "/images/trips/sokhna-sea-days.jpg",
+      alt: "Students on a banana boat at Ain Sokhna",
+    },
     summary: "Two days of sea, banana boats and beach games.",
     startDate: "2027-05-07",
     endDate: "2027-05-08",
@@ -163,8 +191,12 @@ export const mockTrips: Trip[] = [
     slug: "ras-sudr-seniors",
     name: "Ras Sudr Seniors",
     destination: rasSudr,
-    coverImage: { src: "/images/trips/ras-sudr-seniors.jpg", alt: "Students waving from jeeps in the Ras Sudr desert" },
-    summary: "The senior trip: kitesurf lessons, beach party and a sunrise hike.",
+    coverImage: {
+      src: "/images/trips/ras-sudr-seniors.jpg",
+      alt: "Students waving from jeeps in the Ras Sudr desert",
+    },
+    summary:
+      "The senior trip: kitesurf lessons, beach party and a sunrise hike.",
     startDate: "2027-04-23",
     endDate: "2027-04-25",
     visibility: "public",
@@ -180,10 +212,19 @@ export const mockTrips: Trip[] = [
         id: "plan-sudr-2",
         name: "Deposit + 1 installment",
         deposit: 300000,
-        installments: [{ label: "Installment 1", amount: 690000, dueDate: "2027-03-01" }],
+        installments: [
+          { label: "Installment 1", amount: 690000, dueDate: "2027-03-01" },
+        ],
       },
     ],
-    lateFee: { kind: "growing", amount: 5000, per: "day", graceDays: 2, cap: 50000 },
+    lateFee: {
+      kind: "growing",
+      initial: 10000,
+      amount: 5000,
+      per: "day",
+      graceDays: 2,
+      cap: 50000,
+    },
     itinerary: [
       {
         day: 1,
@@ -222,7 +263,10 @@ export const mockTrips: Trip[] = [
     slug: "galala-weekend",
     name: "Galala Weekend",
     destination: galala,
-    coverImage: { src: "/images/trips/galala-weekend.jpg", alt: "Group photo at the Galala lookout" },
+    coverImage: {
+      src: "/images/trips/galala-weekend.jpg",
+      alt: "Group photo at the Galala lookout",
+    },
     summary: "Mountain air, cable car and a city-by-the-sea weekend.",
     startDate: "2027-01-08",
     endDate: "2027-01-09",
@@ -243,7 +287,10 @@ export const mockTrips: Trip[] = [
     slug: "sokhna-yacht-weekend",
     name: "Sokhna Yacht Weekend",
     destination: sokhna,
-    coverImage: { src: "/images/trips/sokhna-yacht-weekend.jpg", alt: "Students diving off a yacht" },
+    coverImage: {
+      src: "/images/trips/sokhna-yacht-weekend.jpg",
+      alt: "Students diving off a yacht",
+    },
     summary: "A private yacht day plus a night at the resort.",
     startDate: "2027-04-02",
     endDate: "2027-04-04",
@@ -264,7 +311,10 @@ export const mockTrips: Trip[] = [
     slug: "galala-lookout",
     name: "Galala Lookout",
     destination: galala,
-    coverImage: { src: "/images/trips/galala-lookout.jpg", alt: "Students at the Galala lookout" },
+    coverImage: {
+      src: "/images/trips/galala-lookout.jpg",
+      alt: "Students at the Galala lookout",
+    },
     summary: "The mountain road, the view and a long lunch.",
     startDate: "2027-01-28",
     endDate: "2027-01-28",
@@ -281,7 +331,8 @@ export const mockTrips: Trip[] = [
       {
         day: 1,
         title: "Galala and back",
-        description: "Morning drive up the mountain road, the lookout, lunch and home by sunset.",
+        description:
+          "Morning drive up the mountain road, the lookout, lunch and home by sunset.",
         meals: ["lunch"],
         overnight: null,
       },
@@ -293,7 +344,10 @@ export const mockTrips: Trip[] = [
     slug: "sokhna-watersports",
     name: "Sokhna Watersports",
     destination: sokhna,
-    coverImage: { src: "/images/trips/sokhna-watersports.jpg", alt: "Two students on a jet ski at Ain Sokhna" },
+    coverImage: {
+      src: "/images/trips/sokhna-watersports.jpg",
+      alt: "Two students on a jet ski at Ain Sokhna",
+    },
     summary: "Jet skis and a parasail run over the Red Sea.",
     startDate: "2027-02-19",
     endDate: "2027-02-19",

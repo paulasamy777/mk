@@ -41,9 +41,21 @@ const traveller = (overrides: Partial<Traveller> = {}): Traveller => ({
 });
 
 const friends: RoomFriend[] = [
-  { travellerId: "trv-21", fullName: "Salma Youssef", school: "Riverside International School" },
-  { travellerId: "trv-22", fullName: "Mariam Adel", school: "Riverside International School" },
-  { travellerId: "trv-23", fullName: "Farida Samir", school: "Riverside International School" },
+  {
+    travellerId: "trv-21",
+    fullName: "Salma Youssef",
+    school: "Riverside International School",
+  },
+  {
+    travellerId: "trv-22",
+    fullName: "Mariam Adel",
+    school: "Riverside International School",
+  },
+  {
+    travellerId: "trv-23",
+    fullName: "Farida Samir",
+    school: "Riverside International School",
+  },
 ];
 
 const roomWindow = {
@@ -54,9 +66,27 @@ const roomWindow = {
 
 /** WEB-80: one ready-made RoomMatch per state, for building and testing each screen (14..19). */
 export const MOCK_ROOM_SCENARIOS: Record<RoomMatchState, RoomMatch> = {
-  not_open: { ...roomWindow, state: "not_open", pickedFriend: null, matchedWith: null, candidates: [] },
-  open: { ...roomWindow, state: "open", pickedFriend: null, matchedWith: null, candidates: friends },
-  pending: { ...roomWindow, state: "pending", pickedFriend: friends[0], matchedWith: null, candidates: [] },
+  not_open: {
+    ...roomWindow,
+    state: "not_open",
+    pickedFriend: null,
+    matchedWith: null,
+    candidates: [],
+  },
+  open: {
+    ...roomWindow,
+    state: "open",
+    pickedFriend: null,
+    matchedWith: null,
+    candidates: friends,
+  },
+  pending: {
+    ...roomWindow,
+    state: "pending",
+    pickedFriend: friends[0],
+    matchedWith: null,
+    candidates: [],
+  },
   matched: {
     ...roomWindow,
     state: "matched",
@@ -71,7 +101,13 @@ export const MOCK_ROOM_SCENARIOS: Record<RoomMatchState, RoomMatch> = {
     matchedWith: null,
     candidates: friends.slice(1),
   },
-  closed: { ...roomWindow, state: "closed", pickedFriend: null, matchedWith: null, candidates: [] },
+  closed: {
+    ...roomWindow,
+    state: "closed",
+    pickedFriend: null,
+    matchedWith: null,
+    candidates: [],
+  },
 };
 
 const docBase = {
@@ -126,7 +162,10 @@ export const MOCK_DOCUMENT_SCENARIOS: Record<DocumentStatus, DocumentUpload> = {
     status: "rejected",
     front: sampleFile("front"),
     back: sampleFile("back"),
-    rejection: { reason: "The back photo is blurry. Retake it in good light.", sides: ["back"] },
+    rejection: {
+      reason: "The back photo is blurry. Retake it in good light.",
+      sides: ["back"],
+    },
     submittedAt: "2027-01-20T18:30:00+02:00",
   },
 };
@@ -145,7 +184,10 @@ export const mockBookings: Booking[] = [
     tripId: "trip-fayoum-2027",
     tripSlug: "fayoum-desert-escape",
     tripName: "Fayoum Desert Escape",
+    startDate: "2027-03-12",
+    endDate: "2027-03-14",
     departureAt: "2027-03-12T07:00:00+02:00",
+    hasDepartureTime: true,
     status: "confirmed",
     paymentOption: "deposit",
     planId: "plan-fayoum-3",
@@ -156,7 +198,11 @@ export const mockBookings: Booking[] = [
       signedByName: "Nour Ahmed Hassan",
       signedAt: "2026-12-01T19:02:00+02:00",
       termsVersion: "2026-11",
-      guardian: { name: "Ahmed Hassan", whatsapp: "01000000002", signedAt: "2026-12-01T20:15:00+02:00" },
+      guardian: {
+        name: "Ahmed Hassan",
+        whatsapp: "01000000002",
+        signedAt: "2026-12-01T20:15:00+02:00",
+      },
       guardianShareUrl: null,
     },
     installments: [
@@ -191,11 +237,19 @@ export const mockBookings: Booking[] = [
         paidAt: null,
       },
     ],
-    totals: { total: 1450000, discount: 0, paid: 450000, outstanding: 1000000 },
+    totals: {
+      total: 1450000,
+      discount: 0,
+      paid: 450000,
+      outstanding: 1000000,
+      payoff: 1000000,
+    },
     holdExpiresAt: null,
     documents: [MOCK_DOCUMENT_SCENARIOS.rejected],
     room: MOCK_ROOM_SCENARIOS.open,
     boardingCode: "tripit:board:TP-10421",
+    siblings: [],
+    canManage: true,
     createdAt: "2026-12-01T19:00:00+02:00",
   },
   {
@@ -205,7 +259,10 @@ export const mockBookings: Booking[] = [
     tripId: "trip-sokhna-days-2027",
     tripSlug: "sokhna-sea-days",
     tripName: "Sokhna Sea Days",
+    startDate: "2027-05-07",
+    endDate: "2027-05-08",
     departureAt: "2027-05-07T08:00:00+02:00",
+    hasDepartureTime: true,
     status: "confirmed",
     paymentOption: "full",
     planId: null,
@@ -231,11 +288,19 @@ export const mockBookings: Booking[] = [
         paidAt: "2026-12-05T11:05:00+02:00",
       },
     ],
-    totals: { total: 640000, discount: 30000, paid: 610000, outstanding: 0 },
+    totals: {
+      total: 640000,
+      discount: 30000,
+      paid: 610000,
+      outstanding: 0,
+      payoff: 0,
+    },
     holdExpiresAt: null,
     documents: [],
     room: null,
     boardingCode: "tripit:board:TP-10422",
+    siblings: [],
+    canManage: true,
     createdAt: "2026-12-05T10:55:00+02:00",
   },
   {
@@ -245,7 +310,10 @@ export const mockBookings: Booking[] = [
     tripId: "trip-ras-sudr-2027",
     tripSlug: "ras-sudr-seniors",
     tripName: "Ras Sudr Seniors",
+    startDate: "2027-04-23",
+    endDate: "2027-04-25",
     departureAt: "2027-04-23T07:00:00+02:00",
+    hasDepartureTime: true,
     status: "held",
     paymentOption: "deposit",
     planId: "plan-sudr-2",
@@ -256,7 +324,11 @@ export const mockBookings: Booking[] = [
       signedByName: "Nour Ahmed Hassan",
       signedAt: "2026-12-18T21:00:00+02:00",
       termsVersion: "2026-11",
-      guardian: { name: "Ahmed Hassan", whatsapp: "01000000002", signedAt: null },
+      guardian: {
+        name: "Ahmed Hassan",
+        whatsapp: "01000000002",
+        signedAt: null,
+      },
       guardianShareUrl: "/sign/demo-token",
     },
     installments: [
@@ -281,28 +353,56 @@ export const mockBookings: Booking[] = [
         paidAt: null,
       },
     ],
-    totals: { total: 990000, discount: 0, paid: 0, outstanding: 990000 },
+    totals: {
+      total: 990000,
+      discount: 0,
+      paid: 0,
+      outstanding: 1005000,
+      payoff: 1005000,
+    },
     holdExpiresAt: "2026-12-20T21:00:00+02:00",
-    documents: [{ ...MOCK_DOCUMENT_SCENARIOS.missing, bookingId: "bkg-10423", travellerId: "trv-3" }],
+    documents: [
+      {
+        ...MOCK_DOCUMENT_SCENARIOS.missing,
+        bookingId: "bkg-10423",
+        travellerId: "trv-3",
+      },
+    ],
     room: MOCK_ROOM_SCENARIOS.not_open,
     boardingCode: "tripit:board:TP-10423",
+    siblings: [],
+    canManage: true,
     createdAt: "2026-12-18T20:55:00+02:00",
   },
 ];
 
 /** Builds the held booking that mock POST /bookings returns and keeps (so slip, review and pay find it). */
-export function buildMockBooking(trip: Trip, input: CreateBookingInput, number: number): Booking {
+export function buildMockBooking(
+  trip: Trip,
+  input: CreateBookingInput,
+  number: number,
+): Booking {
   const code: BookingCode = `TP-${number}`;
   const n = input.travellers.length;
-  const addons = trip.addons.filter((addon) => input.addonIds.includes(addon.id));
+  const addons = trip.addons.filter((addon) =>
+    input.addonIds.includes(addon.id),
+  );
   const addonsTotal = addons.reduce((sum, addon) => sum + addon.price * n, 0);
   const plan = trip.plans.find((p) => p.id === input.planId) ?? trip.plans[0];
   const now = new Date();
   const installments: Installment[] =
     input.paymentOption === "deposit" && plan
       ? [
-          { label: "Deposit", amount: plan.deposit * n + addonsTotal, dueDate: now.toISOString().slice(0, 10) },
-          ...plan.installments.map((i) => ({ label: i.label, amount: i.amount * n, dueDate: i.dueDate })),
+          {
+            label: "Deposit",
+            amount: plan.deposit * n + addonsTotal,
+            dueDate: now.toISOString().slice(0, 10),
+          },
+          ...plan.installments.map((i) => ({
+            label: i.label,
+            amount: i.amount * n,
+            dueDate: i.dueDate,
+          })),
         ].map((row, index) => ({
           id: `ins-${number}-${index + 1}`,
           sequence: index + 1,
@@ -324,7 +424,10 @@ export function buildMockBooking(trip: Trip, input: CreateBookingInput, number: 
           },
         ];
   const total = installments.reduce((sum, i) => sum + i.amount, 0);
-  const travellers = input.travellers.map((t, i) => ({ ...t, id: `trv-${number}-${i + 1}` }));
+  const travellers = input.travellers.map((t, i) => ({
+    ...t,
+    id: `trv-${number}-${i + 1}`,
+  }));
   return {
     id: `bkg-${number}`,
     number,
@@ -332,7 +435,10 @@ export function buildMockBooking(trip: Trip, input: CreateBookingInput, number: 
     tripId: trip.id,
     tripSlug: trip.slug,
     tripName: trip.name,
+    startDate: trip.startDate,
+    endDate: trip.endDate,
     departureAt: `${trip.startDate}T07:00:00+02:00`,
+    hasDepartureTime: true,
     status: "held",
     paymentOption: input.paymentOption,
     planId: input.paymentOption === "deposit" ? (plan?.id ?? null) : null,
@@ -347,7 +453,7 @@ export function buildMockBooking(trip: Trip, input: CreateBookingInput, number: 
       guardianShareUrl: null,
     },
     installments,
-    totals: { total, discount: 0, paid: 0, outstanding: total },
+    totals: { total, discount: 0, paid: 0, outstanding: total, payoff: total },
     // WEB-57: card holds last 24 hours by default.
     holdExpiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
     documents: trip.documents.required
@@ -361,6 +467,8 @@ export function buildMockBooking(trip: Trip, input: CreateBookingInput, number: 
       : [],
     room: trip.roomWithFriend.enabled ? MOCK_ROOM_SCENARIOS.not_open : null,
     boardingCode: `tripit:board:${code}`,
+    siblings: [],
+    canManage: true,
     createdAt: now.toISOString(),
   };
 }
@@ -368,7 +476,10 @@ export function buildMockBooking(trip: Trip, input: CreateBookingInput, number: 
 /** Mock POST /bookings/:id/slip: records the booker's signature and, when the trip needs it, the guardian. */
 export function signMockSlip(
   booking: Booking,
-  input: { fullName: string; guardian: { name: string; whatsapp: string } | null },
+  input: {
+    fullName: string;
+    guardian: { name: string; whatsapp: string } | null;
+  },
 ): Booking {
   const signedAt = new Date().toISOString();
   booking.permission = {

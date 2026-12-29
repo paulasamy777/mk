@@ -59,9 +59,16 @@ export interface PaymentPlan {
 export type LateFeeRule =
   | { kind: "none" }
   | { kind: "fixed"; amount: Piastres; graceDays: number }
-  | { kind: "percentage"; percent: number; graceDays: number; cap: Piastres | null }
+  | {
+      kind: "percentage";
+      percent: number;
+      graceDays: number;
+      cap: Piastres | null;
+    }
   | {
       kind: "growing";
+      /** The first fee. After that `amount` is added for every day or week. */
+      initial: Piastres;
       amount: Piastres;
       per: "day" | "week";
       graceDays: number;
@@ -78,7 +85,11 @@ export interface CancellationTier {
 /** SRS DSH-86 */
 export interface TripDiscounts {
   payInFull: { kind: "percent" | "fixed"; value: number } | null;
-  sibling: { kind: "percent" | "fixed"; value: number; stacksWithPayInFull: boolean } | null;
+  sibling: {
+    kind: "percent" | "fixed";
+    value: number;
+    stacksWithPayInFull: boolean;
+  } | null;
 }
 
 export interface TripUpdate {

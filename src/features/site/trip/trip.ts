@@ -25,7 +25,10 @@ export function totalLabel(unit: PriceUnit): string {
 }
 
 /** Value of a discount rule against a price, in integer piastres (never float money, golden rule 5). */
-export function discountAmount(rule: { kind: "percent" | "fixed"; value: number }, price: Piastres): Piastres {
+export function discountAmount(
+  rule: { kind: "percent" | "fixed"; value: number },
+  price: Piastres,
+): Piastres {
   if (rule.kind === "fixed") return Math.min(rule.value, price);
   return Math.round((price * rule.value) / 100);
 }
@@ -41,10 +44,16 @@ export function payInFullOffer(
 }
 
 /** WEB-34: the sibling discount, explained once, from the second traveller. */
-export function siblingDiscountText(discounts: TripDiscounts, hasPayInFull: boolean): string | null {
+export function siblingDiscountText(
+  discounts: TripDiscounts,
+  hasPayInFull: boolean,
+): string | null {
   const sibling = discounts.sibling;
   if (!sibling) return null;
-  const value = sibling.kind === "percent" ? `${sibling.value}%` : formatEgpFromPiastres(sibling.value);
+  const value =
+    sibling.kind === "percent"
+      ? `${sibling.value}%`
+      : formatEgpFromPiastres(sibling.value);
   const stack =
     hasPayInFull && discounts.payInFull
       ? sibling.stacksWithPayInFull
@@ -56,7 +65,9 @@ export function siblingDiscountText(discounts: TripDiscounts, hasPayInFull: bool
 
 /** Sum of a plan: deposit plus every installment. */
 export function planTotal(plan: PaymentPlan): Piastres {
-  return plan.deposit + plan.installments.reduce((sum, row) => sum + row.amount, 0);
+  return (
+    plan.deposit + plan.installments.reduce((sum, row) => sum + row.amount, 0)
+  );
 }
 
 /** Number of payments in a plan, the deposit included ("Pay in 3"). */
@@ -66,7 +77,9 @@ export function planPaymentCount(plan: PaymentPlan): number {
 
 function afterDue(graceDays: number): string {
   if (graceDays <= 0) return "after its due date";
-  return graceDays === 1 ? "more than 1 day after its due date" : `more than ${graceDays} days after its due date`;
+  return graceDays === 1
+    ? "more than 1 day after its due date"
+    : `more than ${graceDays} days after its due date`;
 }
 
 /**
@@ -80,12 +93,16 @@ export function lateFeeText(rule: LateFeeRule): string | null {
     case "fixed":
       return `If an installment is paid ${afterDue(rule.graceDays)}, a one-time fee of ${formatEgpFromPiastres(rule.amount)} is added.`;
     case "percentage": {
-      const cap = rule.cap !== null ? `, up to ${formatEgpFromPiastres(rule.cap)}` : "";
+      const cap =
+        rule.cap !== null ? `, up to ${formatEgpFromPiastres(rule.cap)}` : "";
       return `If an installment is paid ${afterDue(rule.graceDays)}, ${rule.percent}% of that installment is added${cap}.`;
     }
     case "growing": {
-      const cap = rule.cap !== null ? `, up to ${formatEgpFromPiastres(rule.cap)} per installment` : "";
-      return `If an installment is paid ${afterDue(rule.graceDays)}, ${formatEgpFromPiastres(rule.amount)} is added for every ${rule.per} it stays unpaid${cap}.`;
+      const cap =
+        rule.cap !== null
+          ? `, up to ${formatEgpFromPiastres(rule.cap)} per installment`
+          : "";
+      return `If an installment is paid ${afterDue(rule.graceDays)}, ${formatEgpFromPiastres(rule.initial)} is added, then ${formatEgpFromPiastres(rule.amount)} for every ${rule.per} it stays unpaid${cap}.`;
     }
   }
 }
@@ -93,7 +110,9 @@ export function lateFeeText(rule: LateFeeRule): string | null {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function shiftDate(date: IsoDate, days: number): IsoDate {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
 }
 
 export interface RefundRow {
@@ -116,8 +135,13 @@ function refundLabel(percent: number): string {
  * WEB-35: date-based refund tiers as rows with real dates.
  * A tier applies when cancelling at least `minDaysBeforeDeparture` days before the start date.
  */
-export function refundRows(tiers: CancellationTier[], startDate: IsoDate): RefundRow[] {
-  const sorted = [...tiers].sort((a, b) => b.minDaysBeforeDeparture - a.minDaysBeforeDeparture);
+export function refundRows(
+  tiers: CancellationTier[],
+  startDate: IsoDate,
+): RefundRow[] {
+  const sorted = [...tiers].sort(
+    (a, b) => b.minDaysBeforeDeparture - a.minDaysBeforeDeparture,
+  );
   // A tier only covers cancellations at least N days out. If the smallest N is above zero, the days
   // after it are covered by no tier, which means no refund: show that row so the policy has no gap.
   const smallest = sorted[sorted.length - 1];
@@ -127,8 +151,11 @@ export function refundRows(tiers: CancellationTier[], startDate: IsoDate): Refun
   return sorted.map((tier, index) => {
     const lastDay = shiftDate(startDate, -tier.minDaysBeforeDeparture);
     const previous = sorted[index - 1];
-    const firstDay = previous ? shiftDate(startDate, -previous.minDaysBeforeDeparture + 1) : null;
-    const isLast = index === sorted.length - 1 && tier.minDaysBeforeDeparture === 0;
+    const firstDay = previous
+      ? shiftDate(startDate, -previous.minDaysBeforeDeparture + 1)
+      : null;
+    const isLast =
+      index === sorted.length - 1 && tier.minDaysBeforeDeparture === 0;
 
     let when: string;
     if (!firstDay) when = `Until ${formatCairoDate(lastDay)}`;
@@ -137,11 +164,19 @@ export function refundRows(tiers: CancellationTier[], startDate: IsoDate): Refun
     else when = `${formatCairoDate(firstDay)} – ${formatCairoDate(lastDay)}`;
 
     let hint: string;
-    if (!previous) hint = `${tier.minDaysBeforeDeparture}+ days before departure`;
-    else if (tier.minDaysBeforeDeparture === 0) hint = `Less than ${previous.minDaysBeforeDeparture} days before`;
-    else hint = `${tier.minDaysBeforeDeparture} to ${previous.minDaysBeforeDeparture - 1} days before`;
+    if (!previous)
+      hint = `${tier.minDaysBeforeDeparture}+ days before departure`;
+    else if (tier.minDaysBeforeDeparture === 0)
+      hint = `Less than ${previous.minDaysBeforeDeparture} days before`;
+    else
+      hint = `${tier.minDaysBeforeDeparture} to ${previous.minDaysBeforeDeparture - 1} days before`;
 
-    return { when, hint, refundPercent: tier.refundPercent, refund: refundLabel(tier.refundPercent) };
+    return {
+      when,
+      hint,
+      refundPercent: tier.refundPercent,
+      refund: refundLabel(tier.refundPercent),
+    };
   });
 }
 
@@ -155,13 +190,18 @@ export interface HowToBookStep {
  * and show the permission requirement; open trips skip the school fields.
  */
 export function howToBookSteps(
-  trip: Pick<Trip, "priceUnit" | "requireGuardian" | "documents" | "paymentOptions" | "plans">,
+  trip: Pick<
+    Trip,
+    "priceUnit" | "requireGuardian" | "documents" | "paymentOptions" | "plans"
+  >,
 ): HowToBookStep[] {
   const isSchool = trip.priceUnit === "per_student";
   const steps: HowToBookStep[] = [
     {
       title: "Fill in the details",
-      detail: isSchool ? "Traveller, school and grade. About 3 minutes." : "Who is going. About 3 minutes.",
+      detail: isSchool
+        ? "Traveller, school and grade. About 3 minutes."
+        : "Who is going. About 3 minutes.",
     },
     {
       title: "Sign the permission slip",
@@ -173,7 +213,12 @@ export function howToBookSteps(
 
   const hasPlans = trip.paymentOptions.deposit && trip.plans.length > 0;
   steps.push({
-    title: hasPlans && !trip.paymentOptions.payInFull ? "Pay the deposit" : hasPlans ? "Pay the deposit or in full" : "Pay in full",
+    title:
+      hasPlans && !trip.paymentOptions.payInFull
+        ? "Pay the deposit"
+        : hasPlans
+          ? "Pay the deposit or in full"
+          : "Pay in full",
     detail: "By card. Your seat is held while you pay.",
   });
 
@@ -205,7 +250,10 @@ export type TripSectionId = (typeof TRIP_SECTIONS)[number]["id"];
 
 /** "01", "02" ... for a section id. */
 export function sectionNumber(id: TripSectionId): string {
-  return String(TRIP_SECTIONS.findIndex((s) => s.id === id) + 1).padStart(2, "0");
+  return String(TRIP_SECTIONS.findIndex((s) => s.id === id) + 1).padStart(
+    2,
+    "0",
+  );
 }
 
 /** "Lunch, dinner" from a meals list. */
@@ -217,7 +265,9 @@ export function formatMeals(meals: Trip["itinerary"][number]["meals"]): string {
 
 /** "Day 1 · Fri 12 Mar" from the trip start date and a 1-based day number. */
 export function itineraryDayLabel(startDate: IsoDate, day: number): string {
-  const date = new Date(Date.parse(`${startDate}T00:00:00Z`) + (day - 1) * DAY_MS);
+  const date = new Date(
+    Date.parse(`${startDate}T00:00:00Z`) + (day - 1) * DAY_MS,
+  );
   const text = new Intl.DateTimeFormat("en-GB", {
     weekday: "short",
     day: "numeric",
@@ -243,10 +293,16 @@ export function formatDueDate(date: IsoDate): string {
 }
 
 /** "Day trip" or "3 days, 2 nights". */
-export function tripLengthLong(trip: Pick<Trip, "startDate" | "endDate">): string {
+export function tripLengthLong(
+  trip: Pick<Trip, "startDate" | "endDate">,
+): string {
   const days = Math.max(
     1,
-    Math.round((Date.parse(`${trip.endDate}T00:00:00Z`) - Date.parse(`${trip.startDate}T00:00:00Z`)) / DAY_MS) + 1,
+    Math.round(
+      (Date.parse(`${trip.endDate}T00:00:00Z`) -
+        Date.parse(`${trip.startDate}T00:00:00Z`)) /
+        DAY_MS,
+    ) + 1,
   );
   if (days === 1) return "Day trip";
   const nights = days - 1;

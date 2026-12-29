@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { getErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { FEES_INCLUDED_LABEL, formatCairoDate, formatEgpFromPiastres } from "@/lib/format";
+import {
+  FEES_INCLUDED_LABEL,
+  formatCairoDate,
+  formatEgpFromPiastres,
+} from "@/lib/format";
 import type { Booking, Installment, PaySettle } from "@/types";
 import { FormAlert } from "../forms/FormAlert";
 import { useNow } from "../booking/useNow";
@@ -30,8 +34,12 @@ function InstallmentRow({
   const Icon = paid ? Check : overdue ? AlertTriangle : Clock;
   const days = now === null ? null : daysUntil(installment.dueDate, now);
   let detail: string;
-  if (paid) detail = installment.paidAt ? `Paid ${formatCairoDate(installment.paidAt)}` : "Paid";
-  else if (overdue) detail = `Overdue since ${formatCairoDate(installment.dueDate)}`;
+  if (paid)
+    detail = installment.paidAt
+      ? `Paid ${formatCairoDate(installment.paidAt)}`
+      : "Paid";
+  else if (overdue)
+    detail = `Overdue since ${formatCairoDate(installment.dueDate)}`;
   else
     detail = `Due ${formatCairoDate(installment.dueDate)}${days !== null && days >= 0 ? ` · ${relativeDays(days)}` : ""}`;
   return (
@@ -40,7 +48,11 @@ function InstallmentRow({
         aria-hidden="true"
         className={cn(
           "inline-flex size-9 shrink-0 items-center justify-center rounded-full",
-          paid ? "bg-success/15 text-success" : overdue ? "bg-error/15 text-error" : "bg-surface-2 text-muted",
+          paid
+            ? "bg-success/15 text-success"
+            : overdue
+              ? "bg-error/15 text-error"
+              : "bg-surface-2 text-muted",
         )}
       >
         <Icon className="size-4" />
@@ -49,9 +61,15 @@ function InstallmentRow({
         <span className="block font-semibold break-words">
           {installment.label} · {formatEgpFromPiastres(installment.amount)}
         </span>
-        <span className={cn("block text-sm", overdue ? "text-error" : "text-muted")}>{detail}</span>
+        <span
+          className={cn("block text-sm", overdue ? "text-error" : "text-muted")}
+        >
+          {detail}
+        </span>
         {installment.lateFee > 0 && !paid ? (
-          <span className="block text-sm text-error">Late fee {formatEgpFromPiastres(installment.lateFee)}</span>
+          <span className="block text-sm text-error">
+            Late fee {formatEgpFromPiastres(installment.lateFee)}
+          </span>
         ) : null}
       </span>
       {action}
@@ -66,14 +84,26 @@ function InstallmentRow({
 export function PaymentsCard({ booking }: { booking: Booking }) {
   const now = useNow(60_000);
   const payment = usePayment();
-  const unpaid = booking.installments.filter((i) => i.status !== "paid").sort((a, b) => a.sequence - b.sequence);
+  const unpaid = booking.installments
+    .filter((i) => i.status !== "paid")
+    .sort((a, b) => a.sequence - b.sequence);
   const next = unpaid[0];
-  const rest = unpaid.reduce((sum, i) => sum + due(i), 0);
+  const rest = booking.totals.payoff;
+  const saved = booking.totals.outstanding - rest;
   const total = booking.totals.total;
-  const paidPct = total > 0 ? Math.min(100, (booking.totals.paid / total) * 100) : 0;
-  const nextPct = total > 0 && next ? Math.min(100 - paidPct, (next.amount / total) * 100) : 0;
+  const paidPct =
+    total > 0 ? Math.min(100, (booking.totals.paid / total) * 100) : 0;
+  const nextPct =
+    total > 0 && next
+      ? Math.min(100 - paidPct, (next.amount / total) * 100)
+      : 0;
   const waitingForGuardian = booking.permission.status === "awaiting_guardian";
-  const canPay = (booking.status === "held" || booking.status === "confirmed") && !waitingForGuardian;
+  const waitingForSlip = booking.permission.status === "awaiting_booker";
+  const canPay =
+    booking.canManage &&
+    (booking.status === "held" || booking.status === "confirmed") &&
+    !waitingForGuardian &&
+    !waitingForSlip;
 
   // PAY-07: the hand-off covers the page while the browser goes to Paymob.
   if (payment.handoff) {
@@ -99,16 +129,24 @@ export function PaymentsCard({ booking }: { booking: Booking }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-2xl">Payments</h2>
         <p className="text-sm text-muted">
-          {formatEgpFromPiastres(booking.totals.paid)} of {formatEgpFromPiastres(total)} paid
+          {formatEgpFromPiastres(booking.totals.paid)} of{" "}
+          {formatEgpFromPiastres(total)} paid
         </p>
       </div>
-      <svg viewBox="0 0 100 2" preserveAspectRatio="none" className="h-2 w-full rounded-full" aria-hidden="true">
+      <svg
+        viewBox="0 0 100 2"
+        preserveAspectRatio="none"
+        className="h-2 w-full rounded-full"
+        aria-hidden="true"
+      >
         <rect width="100" height="2" className="fill-surface-2" />
         <rect width={paidPct} height="2" className="fill-success" />
         <rect x={paidPct} width={nextPct} height="2" className="fill-yellow" />
       </svg>
       {booking.totals.discount > 0 ? (
-        <p className="text-sm text-muted">Discount {formatEgpFromPiastres(booking.totals.discount)} included</p>
+        <p className="text-sm text-muted">
+          Discount {formatEgpFromPiastres(booking.totals.discount)} included
+        </p>
       ) : null}
 
       <ol className="divide-y divide-line">
@@ -127,7 +165,8 @@ export function PaymentsCard({ booking }: { booking: Booking }) {
                     disabled={payment.isPending}
                     onClick={() => pay("next", due(installment))}
                   >
-                    Pay now<span className="sr-only">: {installment.label}</span>
+                    Pay now
+                    <span className="sr-only">: {installment.label}</span>
                   </Button>
                 ) : undefined
               }
@@ -136,19 +175,39 @@ export function PaymentsCard({ booking }: { booking: Booking }) {
       </ol>
 
       {waitingForGuardian ? (
-        <FormAlert tone="info">Pending permission: you can pay once the guardian signs the permission slip.</FormAlert>
+        <FormAlert tone="info">
+          Pending permission: you can pay once the guardian signs the permission
+          slip.
+        </FormAlert>
       ) : null}
-      {payment.error ? <FormAlert>{getErrorMessage(payment.error)}</FormAlert> : null}
+      {waitingForSlip && booking.status === "held" ? (
+        <FormAlert tone="info">
+          You can pay once the permission slip is signed.
+        </FormAlert>
+      ) : null}
+      {payment.error ? (
+        <FormAlert>{getErrorMessage(payment.error)}</FormAlert>
+      ) : null}
 
       {canPay && unpaid.length > 1 ? (
         <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted">Pay everything that is left in one go.</p>
-          <Button variant="outline" disabled={payment.isPending} onClick={() => pay("balance", rest)}>
+          <p className="text-sm text-muted">
+            {saved > 0
+              ? `Pay everything that is left now and save ${formatEgpFromPiastres(saved)}.`
+              : "Pay everything that is left in one go."}
+          </p>
+          <Button
+            variant="outline"
+            disabled={payment.isPending}
+            onClick={() => pay("balance", rest)}
+          >
             Pay the rest · {formatEgpFromPiastres(rest)}
           </Button>
         </div>
       ) : null}
-      {unpaid.length > 0 ? <p className="text-xs text-muted">{FEES_INCLUDED_LABEL}</p> : null}
+      {unpaid.length > 0 ? (
+        <p className="text-xs text-muted">{FEES_INCLUDED_LABEL}</p>
+      ) : null}
     </Card>
   );
 }

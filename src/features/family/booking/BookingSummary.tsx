@@ -5,20 +5,21 @@ import Image from "next/image";
 import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { FEES_INCLUDED_LABEL, formatEgpFromPiastres } from "@/lib/format";
+import { isRemoteImage } from "@/features/site/catalog/catalog";
 import type { TripSummary } from "@/types";
 import type { SummaryData } from "./pricing";
 import { tripDatesLabel } from "./tripDates";
 
 function Cover({ trip }: { trip: TripSummary }) {
   const src = trip.coverImage.src;
-  // Only local images: remote hosts are not configured for next/image yet.
-  if (src && src.startsWith("/")) {
+  if (src) {
     return (
       <Image
         src={src}
         alt={trip.coverImage.alt}
         width={68}
         height={68}
+        unoptimized={isRemoteImage(src)}
         className="size-17 shrink-0 rounded-xl object-cover"
       />
     );
