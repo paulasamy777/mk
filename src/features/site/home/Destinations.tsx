@@ -7,6 +7,9 @@ import { formatEgpFromPiastres } from "@/lib/format";
 import type { Destination, TripSummary } from "@/types";
 import { SectionHeading } from "./SectionHeading";
 
+const NUMBERS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+const places = (count: number) => (count === 1 ? "One place" : `${NUMBERS[count - 1] ?? count} places`);
+
 /**
  * "Four places. One standard." (WEB-10). Destinations come from GET /site; the "From" price is the
  * cheapest bookable face price from GET /trips. Tiles 2 and 4 sit lower on desktop, as in the design.
@@ -22,7 +25,7 @@ export function Destinations({ destinations, trips }: { destinations: Destinatio
       <div className="container-page">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading id="destinations-title" eyebrow="Destinations">
-            Four places. One standard.
+            {places(destinations.length)}. One standard.
           </SectionHeading>
           <p className="max-w-sm text-lg text-muted">
             Each spot is one we have run, with a camp, resort or boat we trust.
