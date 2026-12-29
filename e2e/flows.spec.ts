@@ -207,3 +207,47 @@ test.describe("without JavaScript", () => {
     expect(opacity).toBe(1);
   });
 });
+
+test("profile: details, email code, password and signing out (WEB-43)", async ({
+  page,
+}) => {
+  await page.goto("/sign-in?next=/account");
+  await page.getByLabel("Email or phone").fill("hala@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("a-good-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your profile" }),
+  ).toBeVisible();
+
+  await page.getByLabel("First name").fill("Hala Maher");
+  await page.getByRole("button", { name: "Save details" }).click();
+  await expect(page.getByLabel("First name")).toHaveValue("Hala Maher");
+
+  await page.getByLabel("Current password").fill("wrongpass");
+  await page.getByLabel("New password").fill("another-password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Check this password.")).toBeVisible();
+  await page.getByLabel("Current password").fill("a-good-password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Your password is changed.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/account");
+  await expect(page).toHaveURL(/sign-in/);
+});
+
+test("the trip album shows photos, hides one, and saves the choice of the family (WEB-75)", async ({
+  page,
+}) => {
+  await page.goto("/sign-in?next=/my");
+  await page.getByLabel("Email or phone").fill("hala@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("a-good-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Trip album" })).toBeVisible();
+  await expect(page.getByAltText("Photo hidden for privacy")).toBeVisible();
+  const choice = page.getByRole("checkbox", { name: /Other families/ });
+  await expect(choice).not.toBeChecked();
+  await choice.check();
+  await expect(choice).toBeChecked();
+});

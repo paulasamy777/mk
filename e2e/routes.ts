@@ -24,6 +24,7 @@ export const PRIVATE_ROUTES = [
   "/booking/TP-10423",
   "/pay/success",
   "/my",
+  "/account",
   "/sign/demo-token",
   "/quotes/demo-quote",
   "/plan-a-trip/sent",

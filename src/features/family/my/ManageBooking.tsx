@@ -10,6 +10,7 @@ import { CancellationRequest } from "./CancellationRequest";
 import { PaymentsCard } from "./PaymentsCard";
 import { SlipCard } from "./SlipCard";
 import { ToDoCard } from "./ToDoCard";
+import { TripAlbum } from "./TripAlbum";
 import { TripUpdates } from "./TripUpdates";
 import { TripHero } from "./TripHero";
 
@@ -18,6 +19,14 @@ export function ManageBooking({ booking }: { booking: Booking }) {
   const trip = useQuery({
     queryKey: queryKeys.trips.detail(booking.tripSlug),
     queryFn: () => api.trips.get(booking.tripSlug),
+  });
+  // The photo links stop working after five minutes, so they are asked for again before that.
+  const moments = useQuery({
+    queryKey: queryKeys.me.moments(booking.id),
+    queryFn: () => api.me.moments(booking.id),
+    enabled: booking.status === "confirmed",
+    staleTime: 60_000,
+    refetchInterval: 4 * 60_000,
   });
   const account = useAuthStore((s) => s.account);
   return (
@@ -44,7 +53,16 @@ export function ManageBooking({ booking }: { booking: Booking }) {
           ) : (
             <SlipCard booking={booking} />
           )}
-          {trip.data ? <TripUpdates updates={trip.data.updates} /> : null}
+          <TripUpdates
+            updates={
+              moments.data?.updates.length
+                ? moments.data.updates
+                : (trip.data?.updates ?? [])
+            }
+          />
+          {moments.data ? (
+            <TripAlbum booking={booking} moments={moments.data} />
+          ) : null}
         </div>
       </div>
       <div className="flex flex-col gap-3 rounded-card border border-line bg-surface-1 px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">

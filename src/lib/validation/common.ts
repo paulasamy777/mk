@@ -54,6 +54,9 @@ export const signUpSchema = z.object({
   password: passwordSchema,
 });
 
+/** WEB-43: the same details without the password. */
+export const profileSchema = signUpSchema.omit({ password: true });
+
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
 export type SignUpFormValues = z.input<typeof signUpSchema>;

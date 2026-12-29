@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Plane } from "lucide-react";
+import { Plane, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
@@ -173,7 +173,16 @@ export function MyTrips({ bookingId }: { bookingId: string | null }) {
   return (
     <section className="container-page py-8 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-5xl sm:text-7xl">My trips</h1>
+        <div>
+          <h1 className="text-5xl sm:text-7xl">My trips</h1>
+          <Link
+            href="/account"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-muted underline-offset-4 hover:text-text hover:underline"
+          >
+            <UserRound aria-hidden="true" className="size-4" />
+            Your profile
+          </Link>
+        </div>
         {trips.data && trips.data.length > 0 && now !== null ? (
           <ViewSwitch
             view={view}

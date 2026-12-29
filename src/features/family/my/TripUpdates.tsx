@@ -2,10 +2,7 @@ import { Card } from "@/components/ui/Card";
 import { formatCairoDateTime } from "@/lib/format";
 import type { TripUpdate } from "@/types";
 
-/**
- * Updates the team posts for the trip (WEB-37), newest first. Safe-arrival messages (WEB-75, OFF-03:
- * arrived / leaving / custom) belong here too once the API returns them for a booking.
- */
+/** News of the trip (WEB-37) and safe-arrival messages (WEB-75, OFF-03), newest first. */
 export function TripUpdates({ updates }: { updates: TripUpdate[] }) {
   if (updates.length === 0) return null;
   const sorted = [...updates].sort((a, b) => b.postedAt.localeCompare(a.postedAt));

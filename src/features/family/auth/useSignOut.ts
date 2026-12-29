@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
@@ -9,7 +8,6 @@ import { useBookingDraftStore } from "@/stores/bookingDraftStore";
 
 /** Signs out on the API (best effort), clears the stored session and cached family data. */
 export function useSignOut() {
-  const router = useRouter();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
 
@@ -23,10 +21,10 @@ export function useSignOut() {
       useAuthStore.getState().clear();
       useBookingDraftStore.getState().reset();
       queryClient.clear();
-      setPending(false);
-      router.replace("/");
+      // A full load, so nothing of this family stays in memory and a private page cannot redirect first.
+      window.location.replace("/");
     }
-  }, [queryClient, router]);
+  }, [queryClient]);
 
   return { signOut, pending };
 }

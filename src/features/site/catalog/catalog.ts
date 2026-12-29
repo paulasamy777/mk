@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { CAIRO_TIME_ZONE } from "@/lib/format";
 import type { IsoDate, IsoDateTime, Piastres, TripSummary } from "@/types";
 import { canBook, spotsLeftLabel } from "../trip/states";
@@ -181,9 +182,11 @@ export function formatSignupsClose(deadline: IsoDateTime): string {
 }
 
 /**
- * Photos served from another host (for example a CDN the API returns) skip Next's image optimizer,
- * which would otherwise reject hosts not listed in next.config. Local /images paths stay optimized.
+ * Photos of the API go through Next's image optimizer, which next.config allows for that host only.
+ * Any other host, and a photo on this computer while developing, is shown as it is.
  */
 export function isRemoteImage(src: string): boolean {
-  return /^https?:\/\//i.test(src);
+  if (!/^https?:\/\//i.test(src)) return false;
+  const { origin, hostname } = new URL(src);
+  return origin !== new URL(env.apiUrl).origin || hostname === "localhost";
 }
