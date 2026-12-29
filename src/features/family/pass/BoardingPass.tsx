@@ -215,8 +215,8 @@ function Receipt({
             </dd>
           </div>
         ) : null}
-        <p className="font-sans text-xs text-muted">{FEES_INCLUDED_LABEL}</p>
       </dl>
+      <p className="mt-2 font-sans text-xs text-muted">{FEES_INCLUDED_LABEL}</p>
     </div>
   );
 }
@@ -253,12 +253,14 @@ export function BoardingPass({ code }: { code: string }) {
     body =
       isApiError(booking.error) && booking.error.status === 404 ? (
         <EmptyState
+          wholePage
           title="We couldn't find this booking"
           description="Check the code, or open My trips to see all your bookings."
           action={<ButtonLink href="/my">Go to My trips</ButtonLink>}
         />
       ) : (
         <ErrorState
+          wholePage
           error={booking.error}
           onRetry={() => void booking.refetch()}
         />

@@ -251,13 +251,14 @@ export function QuotePage({ quoteKey }: { quoteKey: string }) {
     body =
       isApiError(quote.error) && quote.error.status === 404 ? (
         <EmptyState
+          wholePage
           icon={<SearchX className="size-8" />}
           title="This quote is not here"
           description="There may be a newer one. Look for the last link we sent you, or ask us."
           action={<ButtonLink href="/contact">Talk to a planner</ButtonLink>}
         />
       ) : (
-        <ErrorState error={quote.error} onRetry={() => void quote.refetch()} />
+        <ErrorState wholePage error={quote.error} onRetry={() => void quote.refetch()} />
       );
   } else {
     const { destination, schoolName, students, freeTeacherSeats, days } =
