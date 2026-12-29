@@ -1,45 +1,42 @@
-import type { EstimateRule } from "@/types";
+import type { EstimateRules } from "@/types";
 
-/** Plan a Trip estimate rules (DSH-130 / WEB-101). Per-student per-day prices in piastres. */
-export const mockEstimateRules: EstimateRule[] = [
-  {
-    id: "rule-sokhna",
-    destinationId: "ain-sokhna",
-    destinationName: "Ain Sokhna",
-    minDays: 1,
-    maxDays: 4,
-    bands: [
-      { minSize: 20, maxSize: 39, perStudentPerDay: 320000 },
-      { minSize: 40, maxSize: 79, perStudentPerDay: 290000 },
-      { minSize: 80, maxSize: null, perStudentPerDay: 260000 },
-    ],
-    extras: [
-      { id: "extra-photographer", name: "Trip photographer", perStudent: 25000 },
-      { id: "extra-yacht", name: "Yacht day", perStudent: 90000 },
-    ],
+const rule = (
+  destinationId: string,
+  destinationName: string,
+  days: number,
+  minSize: number | null,
+  maxSize: number | null,
+  price: number,
+) => ({
+  id: `rule-${destinationId}-${days}-${minSize ?? "any"}`,
+  destinationId,
+  destinationName,
+  days,
+  minSize,
+  maxSize,
+  price,
+});
+
+/** Plan a Trip prices (DSH-130 / WEB-101), in piastres for one student and the whole trip. */
+export const mockEstimateRules: EstimateRules = {
+  rules: [
+    rule("ain-sokhna", "Ain Sokhna", 1, null, null, 290_000),
+    rule("ain-sokhna", "Ain Sokhna", 2, 30, 50, 580_000),
+    rule("ain-sokhna", "Ain Sokhna", 2, null, null, 610_000),
+    rule("ain-sokhna", "Ain Sokhna", 3, null, null, 870_000),
+    rule("fayoum", "Fayoum", 2, null, null, 900_000),
+    rule("fayoum", "Fayoum", 3, null, null, 1_300_000),
+    rule("ras-sudr", "Ras Sudr", 4, null, null, 1_520_000),
+  ],
+  adjustments: {
+    under30: 12,
+    over80: -6,
+    peak: 8,
+    peakMonths: [3, 4],
+    range: 6,
   },
-  {
-    id: "rule-fayoum",
-    destinationId: "fayoum",
-    destinationName: "Fayoum",
-    minDays: 1,
-    maxDays: 3,
-    bands: [
-      { minSize: 20, maxSize: 49, perStudentPerDay: 450000 },
-      { minSize: 50, maxSize: null, perStudentPerDay: 410000 },
-    ],
-    extras: [
-      { id: "extra-photographer", name: "Trip photographer", perStudent: 25000 },
-      { id: "extra-quad", name: "Quad biking", perStudent: 60000 },
-    ],
-  },
-  {
-    id: "rule-ras-sudr",
-    destinationId: "ras-sudr",
-    destinationName: "Ras Sudr",
-    minDays: 2,
-    maxDays: 4,
-    bands: [{ minSize: 25, maxSize: null, perStudentPerDay: 330000 }],
-    extras: [{ id: "extra-kite", name: "Kitesurf lesson", perStudent: 120000 }],
-  },
-];
+  extras: [
+    { id: "extra-photographer", name: "Trip photographer", perStudent: 25_000 },
+    { id: "extra-quad", name: "Quad biking", perStudent: 60_000 },
+  ],
+};

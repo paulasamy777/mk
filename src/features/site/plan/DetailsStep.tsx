@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Input, Textarea } from "@/components/ui/Input";
 import { api, getErrorMessage, isApiError } from "@/lib/api";
-import { formatEgpFromPiastres } from "@/lib/format";
+import { formatEgpRange } from "@/lib/format";
 import type { Destination } from "@/types";
 import {
   budgetStepSchema,
@@ -40,17 +40,22 @@ const API_FIELD_MAP: Record<string, keyof PlanDraft> = {
  * Step 5: your details, a review of every answer, then submit (WEB-100, WEB-103).
  * Success goes to /plan-a-trip/sent, which says when to expect a reply (WEB-105).
  */
-export function DetailsStep({ destinations, months }: { destinations: Destination[]; months: MonthOption[] }) {
+export function DetailsStep({
+  destinations,
+  months,
+}: {
+  destinations: Destination[];
+  months: MonthOption[];
+}) {
   const router = useRouter();
   const draft = usePlanStore((s) => s.draft);
   const update = usePlanStore((s) => s.update);
   const back = usePlanStore((s) => s.back);
   const goTo = usePlanStore((s) => s.goTo);
-  const { estimate, rules } = useLiveEstimate();
+  const { estimate, extras } = useLiveEstimate();
   const [errors, setErrors] = useState<FieldErrors>({});
   // API field errors that have no input on this step: shown as one general message.
   const [unmappedError, setUnmappedError] = useState(false);
-
 
   const submitRequest = useMutation({
     mutationFn: () => {
@@ -79,10 +84,11 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
   });
 
   /** Updates one answer and clears its error, so a fixed field stops showing red straight away. */
-  const change = (key: keyof PlanDraft) => (event: { target: { value: string } }) => {
-    update({ [key]: event.target.value });
-    setErrors((prev) => ({ ...prev, [key]: undefined }));
-  };
+  const change =
+    (key: keyof PlanDraft) => (event: { target: { value: string } }) => {
+      update({ [key]: event.target.value });
+      setErrors((prev) => ({ ...prev, [key]: undefined }));
+    };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -97,7 +103,9 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
       [3, groupStepSchema],
       [4, budgetStepSchema],
     ];
-    const broken = earlier.find(([, schema]) => Object.keys(validate(schema, draft)).length > 0);
+    const broken = earlier.find(
+      ([, schema]) => Object.keys(validate(schema, draft)).length > 0,
+    );
     if (broken) {
       goTo(broken[0]);
       return;
@@ -108,21 +116,30 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
     if (Object.keys(found).length === 0) submitRequest.mutate();
   };
 
-  const extras = rules
-    .find((r) => r.destinationId === draft.destinationId)
-    ?.extras.filter((e) => draft.extraIds.includes(e.id))
-    .map((e) => e.name);
-
   const review: Array<{ label: string; value: string; step: PlanStep }> = [
-    { label: "School", value: [draft.schoolName, draft.schoolArea].filter((v) => v.trim()).join(", "), step: 1 },
+    {
+      label: "School",
+      value: [draft.schoolName, draft.schoolArea]
+        .filter((v) => v.trim())
+        .join(", "),
+      step: 1,
+    },
     {
       label: "Trip",
-      value: [destinationLabel(draft, destinations), monthLabel(draft.month, months), durationLabel(draft.days)]
+      value: [
+        destinationLabel(draft, destinations),
+        monthLabel(draft.month, months),
+        durationLabel(draft.days),
+      ]
         .filter(Boolean)
         .join(" · "),
       step: 2,
     },
-    { label: "Group", value: `${groupLabel(draft)}${draft.grade ? ` · ${draft.grade}` : ""}`, step: 3 },
+    {
+      label: "Group",
+      value: `${groupLabel(draft)}${draft.grade ? ` · ${draft.grade}` : ""}`,
+      step: 3,
+    },
     {
       label: "Budget",
       value: draft.budgetPerStudent
@@ -130,12 +147,16 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
         : "Not set",
       step: 4,
     },
-    { label: "Extras", value: extras && extras.length > 0 ? extras.join(", ") : "None", step: 4 },
+    {
+      label: "Extras",
+      value: extras.map((extra) => extra.name).join(", ") || "None",
+      step: 4,
+    },
     {
       label: "Estimate",
       value:
         estimate.kind === "estimate"
-          ? `${formatEgpFromPiastres(estimate.perStudent)} per student`
+          ? `${formatEgpRange(estimate.low, estimate.high)} per student`
           : estimate.kind === "on_request"
             ? "Priced on request"
             : "A planner will price it",
@@ -154,57 +175,63 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       {/* While sending, answers are locked so what was sent is what the family sees. */}
       <fieldset disabled={pending} className="contents">
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Input
-          label="Full name"
-          name="name"
-          autoComplete="name"
-          value={draft.contactName}
-          onChange={change("contactName")}
-          error={errors.contactName}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <Input
+            label="Full name"
+            name="name"
+            autoComplete="name"
+            value={draft.contactName}
+            onChange={change("contactName")}
+            error={errors.contactName}
+          />
+          <Input
+            label="Your role"
+            name="role"
+            autoComplete="organization-title"
+            placeholder="Teacher, coordinator, parent"
+            value={draft.contactRole}
+            onChange={change("contactRole")}
+            error={errors.contactRole}
+          />
+          <Input
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={draft.contactEmail}
+            onChange={change("contactEmail")}
+            error={errors.contactEmail}
+          />
+          <Input
+            label="Mobile (WhatsApp)"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="01xxxxxxxxx"
+            value={draft.contactPhone}
+            onChange={change("contactPhone")}
+            error={errors.contactPhone}
+          />
+        </div>
+        <Textarea
+          label="Anything else? (optional)"
+          name="notes"
+          value={draft.notes}
+          onChange={change("notes")}
+          error={errors.notes}
+          hint="Dates that don't work, special needs, ideas."
         />
-        <Input
-          label="Your role"
-          name="role"
-          autoComplete="organization-title"
-          placeholder="Teacher, coordinator, parent"
-          value={draft.contactRole}
-          onChange={change("contactRole")}
-          error={errors.contactRole}
-        />
-        <Input
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          value={draft.contactEmail}
-          onChange={change("contactEmail")}
-          error={errors.contactEmail}
-        />
-        <Input
-          label="Mobile (WhatsApp)"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="01xxxxxxxxx"
-          value={draft.contactPhone}
-          onChange={change("contactPhone")}
-          error={errors.contactPhone}
-        />
-      </div>
-      <Textarea
-        label="Anything else? (optional)"
-        name="notes"
-        value={draft.notes}
-        onChange={change("notes")}
-        error={errors.notes}
-        hint="Dates that don't work, special needs, ideas."
-      />
       </fieldset>
 
-      <section aria-labelledby="plan-review-title" className="mt-2 rounded-card border border-line bg-ink p-4 sm:p-5">
-        <h3 id="plan-review-title" className="font-sans text-base font-semibold tracking-normal">
+      <section
+        aria-labelledby="plan-review-title"
+        className="mt-2 rounded-card border border-line bg-ink p-4 sm:p-5"
+      >
+        <h3
+          id="plan-review-title"
+          className="font-sans text-base font-semibold tracking-normal"
+        >
           Check your request
         </h3>
         <dl className="mt-3 flex flex-col">
@@ -235,12 +262,25 @@ export function DetailsStep({ destinations, months }: { destinations: Destinatio
       </section>
 
       {generalError ? (
-        <p role="alert" className="rounded-card border border-error/30 bg-error/5 px-4 py-3 text-sm text-error">
+        <p
+          role="alert"
+          className="rounded-card border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+        >
           {generalError}
         </p>
       ) : null}
 
-      <StepActions onBack={pending ? undefined : back} continueLabel={submitRequest.isSuccess ? "Sent" : pending ? "Sending…" : "Send request"} pending={pending} />
+      <StepActions
+        onBack={pending ? undefined : back}
+        continueLabel={
+          submitRequest.isSuccess
+            ? "Sent"
+            : pending
+              ? "Sending…"
+              : "Send request"
+        }
+        pending={pending}
+      />
     </form>
   );
 }

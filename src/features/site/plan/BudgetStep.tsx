@@ -7,7 +7,12 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import { formatEgpFromPiastres } from "@/lib/format";
 import { SOMEWHERE_ELSE } from "@/types";
-import { budgetGroupTotalHint, budgetStepSchema, extrasFor, validate, type FieldErrors } from "./plan";
+import {
+  budgetGroupTotalHint,
+  budgetStepSchema,
+  validate,
+  type FieldErrors,
+} from "./plan";
 import { usePlanStore } from "./planStore";
 import { StepActions } from "./StepCard";
 import { useEstimateRules } from "./useEstimate";
@@ -21,7 +26,7 @@ export function BudgetStep() {
   const back = usePlanStore((s) => s.back);
   const rules = useEstimateRules();
   const [errors, setErrors] = useState<FieldErrors>({});
-  const extras = extrasFor(rules.data ?? [], draft.destinationId);
+  const extras = rules.data?.extras ?? [];
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -39,23 +44,33 @@ export function BudgetStep() {
         autoComplete="off"
         placeholder="EGP"
         value={draft.budgetPerStudent}
-        onChange={(e) => update({ budgetPerStudent: e.target.value.replace(/[^\d]/g, "") })}
+        onChange={(e) =>
+          update({ budgetPerStudent: e.target.value.replace(/[^\d]/g, "") })
+        }
         error={errors.budgetPerStudent}
-        hint={budgetGroupTotalHint(draft) ?? "Per student, in Egyptian pounds. It helps the planner shape the quote."}
+        hint={
+          budgetGroupTotalHint(draft) ??
+          "Per student, in Egyptian pounds. It helps the planner shape the quote."
+        }
         className="max-w-sm"
       />
 
       <fieldset className="min-w-0">
         <legend className="text-lg font-semibold">Extras (optional)</legend>
         {draft.destinationId === SOMEWHERE_ELSE ? (
-          <p className="mt-3 text-muted">Tell us the extras you&apos;d like in your notes on the next step.</p>
+          <p className="mt-3 text-muted">
+            Tell us the extras you&apos;d like in your notes on the next step.
+          </p>
         ) : rules.isPending ? (
           <div className="mt-3 flex flex-col gap-3">
             <Skeleton className="h-6 w-56" />
             <Skeleton className="h-6 w-48" />
           </div>
         ) : rules.isError ? (
-          <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-muted">
+          <div
+            role="alert"
+            className="mt-3 flex flex-wrap items-center gap-3 text-muted"
+          >
             <span>We couldn&apos;t load the extras right now.</span>
             <button
               type="button"
@@ -66,7 +81,9 @@ export function BudgetStep() {
             </button>
           </div>
         ) : extras.length === 0 ? (
-          <p className="mt-3 text-muted">No extras listed for this destination yet. Add any wishes in your notes.</p>
+          <p className="mt-3 text-muted">
+            No extras listed yet. Add any wishes in your notes.
+          </p>
         ) : (
           <ul className="mt-3 flex flex-col gap-1">
             {extras.map((extra) => {
@@ -84,7 +101,9 @@ export function BudgetStep() {
                       aria-hidden="true"
                       className={cn(
                         "inline-flex size-5 shrink-0 items-center justify-center rounded-md border-2",
-                        checked ? "border-yellow bg-yellow text-on-yellow" : "border-muted",
+                        checked
+                          ? "border-yellow bg-yellow text-on-yellow"
+                          : "border-muted",
                       )}
                     >
                       {checked ? <Check className="size-3.5" /> : null}

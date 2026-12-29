@@ -1,5 +1,11 @@
 import { z } from "zod";
-import type { EstimateRule, SiteContent, Trip, TripSummary } from "@/types";
+import type {
+  EstimateRules,
+  Quote,
+  SiteContent,
+  Trip,
+  TripSummary,
+} from "@/types";
 
 /**
  * Runtime schemas for the public API responses the website renders (SRS 7.2).
@@ -213,25 +219,62 @@ export const siteContentSchema = z.object({
   wallet: z.object({ apple: z.boolean(), google: z.boolean() }),
 });
 
-export const estimateRulesSchema = z.array(
-  z.object({
-    id: z.string(),
-    destinationId: z.string(),
-    destinationName: z.string(),
-    minDays: z.number().int().positive(),
-    maxDays: z.number().int().positive(),
-    bands: z.array(
-      z.object({
-        minSize: z.number().int().positive(),
-        maxSize: z.number().int().positive().nullable(),
-        perStudentPerDay: piastres,
-      }),
-    ),
-    extras: z.array(
-      z.object({ id: z.string(), name: z.string(), perStudent: piastres }),
-    ),
+const count = z.number().int().nonnegative();
+
+export const estimateRulesSchema = z.object({
+  rules: z.array(
+    z.object({
+      id: z.string(),
+      destinationId: z.string(),
+      destinationName: z.string(),
+      days: count,
+      minSize: count.nullable(),
+      maxSize: count.nullable(),
+      price: piastres,
+    }),
+  ),
+  adjustments: z.object({
+    under30: z.number(),
+    over80: z.number(),
+    peak: z.number(),
+    peakMonths: z.array(z.number().int().min(1).max(12)),
+    range: z.number().min(0).max(100),
   }),
-);
+  extras: z.array(
+    z.object({ id: z.string(), name: z.string(), perStudent: piastres }),
+  ),
+});
+
+export const quoteSchema = z.object({
+  schoolName: z.string(),
+  contactName: z.string(),
+  destination: z.string(),
+  version: count,
+  status: z.enum(["sent", "changes_requested", "approved"]),
+  pricePerStudent: piastres,
+  students: count,
+  freeTeacherSeats: count,
+  total: piastres,
+  validUntil: isoDate,
+  isOver: z.boolean(),
+  installments: z.array(
+    z.object({
+      label: z.string(),
+      dueDate: isoDate.nullable(),
+      amount: piastres,
+    }),
+  ),
+  extras: z.array(z.object({ name: z.string(), price: piastres })),
+  days: z.array(
+    z.object({
+      title: z.string(),
+      stops: z.array(z.string()),
+      meals: z.array(z.enum(["breakfast", "lunch", "dinner"])),
+      overnight: z.string().nullable(),
+    }),
+  ),
+  schoolNote: z.string().nullable(),
+});
 
 export const planSubmitResponseSchema = z.object({
   requestId: z.string().min(1),
@@ -243,6 +286,7 @@ const contractChecks: [
   Same<z.infer<typeof tripSummarySchema>, TripSummary>,
   Same<z.infer<typeof tripSchema>, Trip>,
   Same<z.infer<typeof siteContentSchema>, SiteContent>,
-  Same<z.infer<typeof estimateRulesSchema>, EstimateRule[]>,
-] = [true, true, true, true];
+  Same<z.infer<typeof estimateRulesSchema>, EstimateRules>,
+  Same<z.infer<typeof quoteSchema>, Quote>,
+] = [true, true, true, true, true];
 void contractChecks;

@@ -1,8 +1,15 @@
 import type { AuthSession, Booking, DocumentUpload } from "@/types";
 import { ApiError } from "../errors";
 import type { SignSession, TripItApi } from "../types";
-import { buildMockBooking, mockAccount, mockBookings, MOCK_ROOM_SCENARIOS, signMockSlip } from "./data/bookings";
+import {
+  buildMockBooking,
+  mockAccount,
+  mockBookings,
+  MOCK_ROOM_SCENARIOS,
+  signMockSlip,
+} from "./data/bookings";
 import { mockEstimateRules } from "./data/estimate-rules";
+import { mockQuotes } from "./data/quotes";
 import { mockSite } from "./data/site";
 import { MOCK_SCHOOL_CODES, mockTrips, toSummary } from "./data/trips";
 
@@ -26,23 +33,40 @@ const MOCK_LATENCY_MS = 250;
 
 function delay<T>(value: T): Promise<T> {
   const copy = structuredClone(value);
-  return new Promise((resolve) => setTimeout(() => resolve(copy), MOCK_LATENCY_MS));
+  return new Promise((resolve) =>
+    setTimeout(() => resolve(copy), MOCK_LATENCY_MS),
+  );
 }
 
-function fail(status: number, code: string, message: string, fields?: Record<string, string>): Promise<never> {
+function fail(
+  status: number,
+  code: string,
+  message: string,
+  fields?: Record<string, string>,
+): Promise<never> {
   return new Promise((_, reject) =>
-    setTimeout(() => reject(new ApiError(status, { code, message, fields })), MOCK_LATENCY_MS),
+    setTimeout(
+      () => reject(new ApiError(status, { code, message, fields })),
+      MOCK_LATENCY_MS,
+    ),
   );
 }
 
 const notFound = () => fail(404, "not_found", "We couldn't find that page.");
 
 const tooManyTries = () =>
-  fail(429, "too_many_tries", "Too many tries. Wait 15 minutes, then try again.");
+  fail(
+    429,
+    "too_many_tries",
+    "Too many tries. Wait 15 minutes, then try again.",
+  );
 
 /** Shared by reset and phone-only setup: 000000 is wrong, 999999 has used up its tries. */
 function checkCode(code: string): Promise<undefined> {
-  if (code === "000000") return fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." });
+  if (code === "000000")
+    return fail(400, "invalid_code", "That code is wrong or expired.", {
+      code: "Check this code.",
+    });
   if (code === "999999") return tooManyTries();
   return delay(undefined);
 }
@@ -61,13 +85,20 @@ const signedTokens = new Set<string>(["signed-token"]);
 function bookingForToken(token: string) {
   const own = /^g-(\d+)$/.exec(token);
   if (own) return mockBookings.find((b) => b.number === Number(own[1])) ?? null;
-  if (token === "demo-token") return mockBookings.find((b) => b.code === "TP-10423") ?? null;
+  if (token === "demo-token")
+    return mockBookings.find((b) => b.code === "TP-10423") ?? null;
   return null;
 }
 
 function signSession(token: string): SignSession | null {
   if (token === "signed-token") {
-    return { token, tripName: "Ras Sudr Seniors", travellerName: "Nour Ahmed Hassan", askIdLast4: true, alreadySigned: true };
+    return {
+      token,
+      tripName: "Ras Sudr Seniors",
+      travellerName: "Nour Ahmed Hassan",
+      askIdLast4: true,
+      alreadySigned: true,
+    };
   }
   const booking = bookingForToken(token);
   if (!booking || !booking.permission.guardian) return null;
@@ -76,7 +107,8 @@ function signSession(token: string): SignSession | null {
     tripName: booking.tripName,
     travellerName: booking.travellers.map((t) => t.fullName).join(", "),
     askIdLast4: true,
-    alreadySigned: signedTokens.has(token) || booking.permission.guardian.signedAt !== null,
+    alreadySigned:
+      signedTokens.has(token) || booking.permission.guardian.signedAt !== null,
   };
 }
 
@@ -94,7 +126,8 @@ export const mockApi: TripItApi = {
       const school = params?.school?.toUpperCase();
       const unlocked = school ? MOCK_SCHOOL_CODES[school]?.schoolId : undefined;
       const visible = mockTrips.filter(
-        (t) => t.visibility === "public" || (unlocked && t.school?.id === unlocked),
+        (t) =>
+          t.visibility === "public" || (unlocked && t.school?.id === unlocked),
       );
       return delay(visible.map(toSummary));
     },
@@ -106,32 +139,59 @@ export const mockApi: TripItApi = {
       const match = MOCK_SCHOOL_CODES[code.trim().toUpperCase()];
       return match
         ? delay(match)
-        : fail(404, "invalid_code", "That school code didn't work. Check it and try again.", {
-            code: "Check this code.",
-          });
+        : fail(
+            404,
+            "invalid_code",
+            "That school code didn't work. Check it and try again.",
+            {
+              code: "Check this code.",
+            },
+          );
     },
   },
 
   auth: {
     signUp: (input) =>
       input.email.toLowerCase() === "taken@example.com"
-        ? fail(409, "account_exists", "An account with this email already exists. Sign in instead.", {
-            email: "Already registered.",
-          })
-        : delay({ token: "mock-token", account: { ...mockAccount, ...input, id: "acc-new", emailConfirmed: false } }),
+        ? fail(
+            409,
+            "account_exists",
+            "An account with this email already exists. Sign in instead.",
+            {
+              email: "Already registered.",
+            },
+          )
+        : delay({
+            token: "mock-token",
+            account: {
+              ...mockAccount,
+              ...input,
+              id: "acc-new",
+              emailConfirmed: false,
+            },
+          }),
     signIn: (input) => {
-      if (input.identifier.trim().toLowerCase() === "locked@example.com") return tooManyTries();
+      if (input.identifier.trim().toLowerCase() === "locked@example.com")
+        return tooManyTries();
       return input.password === "wrongpass"
-        ? fail(401, "wrong_password", "Wrong password. Try again or reset it.", {
-            password: "Wrong password.",
-          })
+        ? fail(
+            401,
+            "wrong_password",
+            "Wrong password. Try again or reset it.",
+            {
+              password: "Wrong password.",
+            },
+          )
         : delay(session());
     },
     signOut: () => delay(undefined),
     forgotPassword: (input) =>
-      input.email.trim().toLowerCase() === "locked@example.com" ? tooManyTries() : delay(undefined),
+      input.email.trim().toLowerCase() === "locked@example.com"
+        ? tooManyTries()
+        : delay(undefined),
     resetPassword: (input) => checkCode(input.code),
-    requestSetupCode: (input) => (input.phone.endsWith("1099999999") ? tooManyTries() : delay(undefined)),
+    requestSetupCode: (input) =>
+      input.phone.endsWith("1099999999") ? tooManyTries() : delay(undefined),
     setupPassword: (input) => checkCode(input.code),
   },
 
@@ -149,14 +209,30 @@ export const mockApi: TripItApi = {
     create: (input) => {
       const trip = mockTrips.find((t) => t.slug === input.tripSlug);
       if (!trip) return notFound();
-      if (trip.bookingState === "sold_out") return fail(409, "sold_out", "This trip is sold out.");
-      if (trip.bookingState === "closed") return fail(409, "booking_closed", "Booking for this trip is closed.");
+      if (trip.bookingState === "sold_out")
+        return fail(409, "sold_out", "This trip is sold out.");
+      if (trip.bookingState === "closed")
+        return fail(409, "booking_closed", "Booking for this trip is closed.");
       const existingIds = mockBookings
-        .filter((b) => b.tripSlug === trip.slug && b.status !== "cancelled" && b.status !== "expired")
+        .filter(
+          (b) =>
+            b.tripSlug === trip.slug &&
+            b.status !== "cancelled" &&
+            b.status !== "expired",
+        )
         // A hold that has run out no longer keeps the traveller's place (WEB-57).
-        .filter((b) => !(b.status === "held" && b.holdExpiresAt !== null && Date.parse(b.holdExpiresAt) <= Date.now()))
+        .filter(
+          (b) =>
+            !(
+              b.status === "held" &&
+              b.holdExpiresAt !== null &&
+              Date.parse(b.holdExpiresAt) <= Date.now()
+            ),
+        )
         .flatMap((b) => b.travellers.map((t) => t.idNumber));
-      const duplicate = input.travellers.find((t) => existingIds.includes(t.idNumber));
+      const duplicate = input.travellers.find((t) =>
+        existingIds.includes(t.idNumber),
+      );
       if (duplicate) {
         return fail(
           409,
@@ -178,18 +254,35 @@ export const mockApi: TripItApi = {
     signSlip: (id, input) => {
       const booking = findBooking(id);
       if (!booking) return notFound();
-      const toLocal = (phone: string) => phone.replace(/[\s\-().]/g, "").replace(/^\+20/, "0");
-      if (input.guardian && toLocal(input.guardian.whatsapp) === toLocal(mockAccount.phone)) {
-        return fail(400, "invalid", "Check the highlighted fields and try again.", {
-          "guardian.whatsapp": "Use a different number from your account's.",
-        });
+      const toLocal = (phone: string) =>
+        phone.replace(/[\s\-().]/g, "").replace(/^\+20/, "0");
+      if (
+        input.guardian &&
+        toLocal(input.guardian.whatsapp) === toLocal(mockAccount.phone)
+      ) {
+        return fail(
+          400,
+          "invalid",
+          "Check the highlighted fields and try again.",
+          {
+            "guardian.whatsapp": "Use a different number from your account's.",
+          },
+        );
       }
       // WEB-54: a trip that needs a guardian can't be signed by the booker alone.
-      if (mockTrips.find((t) => t.slug === booking.tripSlug)?.requireGuardian && !input.guardian) {
-        return fail(400, "invalid", "Check the highlighted fields and try again.", {
-          "guardian.name": "Enter the guardian's full name.",
-          "guardian.whatsapp": "Enter the guardian's WhatsApp number.",
-        });
+      if (
+        mockTrips.find((t) => t.slug === booking.tripSlug)?.requireGuardian &&
+        !input.guardian
+      ) {
+        return fail(
+          400,
+          "invalid",
+          "Check the highlighted fields and try again.",
+          {
+            "guardian.name": "Enter the guardian's full name.",
+            "guardian.whatsapp": "Enter the guardian's WhatsApp number.",
+          },
+        );
       }
       return delay(signMockSlip(booking, input));
     },
@@ -202,12 +295,18 @@ export const mockApi: TripItApi = {
         dueNow: next ? next.amount + next.lateFee : 0,
         total: booking.totals.total,
         discount: booking.totals.discount,
-        lines: booking.installments.map((i) => ({ label: i.label, amount: i.amount })),
+        lines: booking.installments.map((i) => ({
+          label: i.label,
+          amount: i.amount,
+        })),
       });
     },
     pay: (id) =>
       findBooking(id)
-        ? delay({ paymentId: "pay_pending", redirectUrl: "/pay/pending?payment=pay_pending" })
+        ? delay({
+            paymentId: "pay_pending",
+            redirectUrl: "/pay/pending?payment=pay_pending",
+          })
         : notFound(),
     uploadDocument: (id, input) => {
       const booking = findBooking(id);
@@ -229,16 +328,24 @@ export const mockApi: TripItApi = {
     roomPick: (id, input) => {
       const booking = findBooking(id);
       if (!booking?.room) return notFound();
-      const friend = booking.room.candidates.find((c) => c.travellerId === input.friendTravellerId);
-      if (!friend) return fail(400, "invalid", "Pick a friend booked on the same trip.");
+      const friend = booking.room.candidates.find(
+        (c) => c.travellerId === input.friendTravellerId,
+      );
+      if (!friend)
+        return fail(400, "invalid", "Pick a friend booked on the same trip.");
       return delay({ ...MOCK_ROOM_SCENARIOS.pending, pickedFriend: friend });
     },
   },
 
   payments: {
     status: (paymentId) => {
-      if (paymentId === "pay_paid") return delay({ status: "paid" as const, bookingCode: "TP-10421" as const });
-      if (paymentId === "pay_failed") return delay({ status: "failed" as const, bookingCode: null });
+      if (paymentId === "pay_paid")
+        return delay({
+          status: "paid" as const,
+          bookingCode: "TP-10421" as const,
+        });
+      if (paymentId === "pay_failed")
+        return delay({ status: "failed" as const, bookingCode: null });
       return delay({ status: "pending" as const, bookingCode: null });
     },
   },
@@ -248,23 +355,33 @@ export const mockApi: TripItApi = {
       const session = signSession(token);
       return session ? delay(session) : notFound();
     },
-    requestCode: (token) => (signSession(token) ? delay(undefined) : notFound()),
+    requestCode: (token) =>
+      signSession(token) ? delay(undefined) : notFound(),
     submit: (token, input) => {
       const session = signSession(token);
       if (!session) return notFound();
       // WEB-121: a second signature changes nothing.
       if (session.alreadySigned) return delay(session);
       if (input.code === "000000") {
-        return fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." });
+        return fail(400, "invalid_code", "That code is wrong or expired.", {
+          code: "Check this code.",
+        });
       }
       if (input.code === "999999") return tooManyTries();
       if (!/^\d{6}$/.test(input.code)) {
-        return fail(400, "invalid_code", "That code is wrong or expired.", { code: "Check this code." });
+        return fail(400, "invalid_code", "That code is wrong or expired.", {
+          code: "Check this code.",
+        });
       }
       if (session.askIdLast4 && !/^\d{4}$/.test(input.idLast4 ?? "")) {
-        return fail(400, "invalid", "Check the highlighted fields and try again.", {
-          idLast4: "Enter the last 4 digits of your ID.",
-        });
+        return fail(
+          400,
+          "invalid",
+          "Check the highlighted fields and try again.",
+          {
+            idLast4: "Enter the last 4 digits of your ID.",
+          },
+        );
       }
       signedTokens.add(token);
       // The booking that shared this link now has its guardian signature (unblocks Pay in mock mode).
@@ -276,6 +393,21 @@ export const mockApi: TripItApi = {
         booking.permission.guardianShareUrl = null;
       }
       return delay({ ...session, alreadySigned: true });
+    },
+  },
+
+  quotes: {
+    get: (key) => (mockQuotes[key] ? delay(mockQuotes[key]) : notFound()),
+    answer: (key, input) => {
+      const quote = mockQuotes[key];
+      if (!quote) return notFound();
+      Object.assign(
+        quote,
+        input.answer === "approve"
+          ? { status: "approved", schoolNote: null }
+          : { status: "changes_requested", schoolNote: input.note },
+      );
+      return delay(quote);
     },
   },
 

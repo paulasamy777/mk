@@ -23,6 +23,7 @@ export const queryKeys = {
     status: (id: string) => ["payments", "status", id] as const,
   },
   sign: (token: string) => ["sign", token] as const,
+  quote: (key: string) => ["quote", key] as const,
   plan: {
     estimateRules: ["plan", "estimate-rules"] as const,
   },

@@ -5,6 +5,7 @@ import { ApiError, toApiError } from "./errors";
 import {
   estimateRulesSchema,
   planSubmitResponseSchema,
+  quoteSchema,
   resolveCodeSchema,
   siteContentSchema,
   tripListSchema,
@@ -28,17 +29,25 @@ const REQUEST_TIMEOUT_MS = 15_000;
 /** File uploads (ID photos up to 10 MB, WEB-92) on a slow phone connection need far longer. */
 const UPLOAD_TIMEOUT_MS = 120_000;
 
-const UNREACHABLE_MESSAGE = "We couldn't reach TripIt. Check your connection and try again.";
+const UNREACHABLE_MESSAGE =
+  "We couldn't reach TripIt. Check your connection and try again.";
 
 /** Low-level fetch wrapper: base URL, bearer token (ENG-01), JSON, SRS 7.3 errors. */
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const url = new URL(`${env.apiUrl}${path}`);
   for (const [key, value] of Object.entries(options.query ?? {})) {
     if (value !== undefined && value !== "") url.searchParams.set(key, value);
   }
 
-  const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
-  const token = typeof window !== "undefined" ? useAuthStore.getState().token : null;
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...options.headers,
+  };
+  const token =
+    typeof window !== "undefined" ? useAuthStore.getState().token : null;
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let body: BodyInit | undefined;
@@ -49,7 +58,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     body = JSON.stringify(options.body);
   }
 
-  const timeout = body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+  const timeout =
+    body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   let response: Response;
   let json: unknown;
   try {
@@ -65,7 +75,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     json = await response.json();
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    const timedOut =
+      error instanceof DOMException && error.name === "TimeoutError";
     const badBody = error instanceof SyntaxError;
     throw new ApiError(timedOut ? 504 : badBody ? 502 : 503, {
       code: timedOut ? "timeout" : badBody ? "invalid_response" : "network",
@@ -80,8 +91,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const parsed = options.schema.safeParse(json);
   if (!parsed.success) {
     // The backend contract changed (ENG-13). Log the details for developers, show families a plain message.
-    console.error(`[api] ${path} returned an unexpected shape`, parsed.error.issues.slice(0, 5));
-    throw new ApiError(502, { code: "invalid_response", message: "Something went wrong. Please try again." });
+    console.error(
+      `[api] ${path} returned an unexpected shape`,
+      parsed.error.issues.slice(0, 5),
+    );
+    throw new ApiError(502, {
+      code: "invalid_response",
+      message: "Something went wrong. Please try again.",
+    });
   }
   return parsed.data as T;
 }
@@ -93,32 +110,48 @@ export const httpApi: TripItApi = {
     get: () => request("/site", { schema: siteContentSchema }),
   },
   trips: {
-    list: (params) => request("/trips", { query: { school: params?.school }, schema: tripListSchema }),
+    list: (params) =>
+      request("/trips", {
+        query: { school: params?.school },
+        schema: tripListSchema,
+      }),
     get: (slug) => request(`/trips/${enc(slug)}`, { schema: tripSchema }),
     resolveCode: (code) =>
-      request("/trips/resolve-code", { method: "POST", body: { code }, schema: resolveCodeSchema }),
+      request("/trips/resolve-code", {
+        method: "POST",
+        body: { code },
+        schema: resolveCodeSchema,
+      }),
   },
   auth: {
     signUp: (input) => request("/auth/signup", { method: "POST", body: input }),
     signIn: (input) => request("/auth/login", { method: "POST", body: input }),
     signOut: () => request("/auth/sign-out", { method: "POST" }),
-    forgotPassword: (input) => request("/auth/password/forgot", { method: "POST", body: input }),
-    resetPassword: (input) => request("/auth/password/reset", { method: "POST", body: input }),
-    requestSetupCode: (input) => request("/auth/password/setup/code", { method: "POST", body: input }),
-    setupPassword: (input) => request("/auth/password/setup", { method: "POST", body: input }),
+    forgotPassword: (input) =>
+      request("/auth/password/forgot", { method: "POST", body: input }),
+    resetPassword: (input) =>
+      request("/auth/password/reset", { method: "POST", body: input }),
+    requestSetupCode: (input) =>
+      request("/auth/password/setup/code", { method: "POST", body: input }),
+    setupPassword: (input) =>
+      request("/auth/password/setup", { method: "POST", body: input }),
   },
   me: {
     get: () => request("/me"),
     trips: () => request("/me/trips"),
     trip: (id) => request(`/me/trips/${enc(id)}`),
     cancelRequest: (id, input) =>
-      request(`/me/trips/${enc(id)}/cancel-request`, { method: "POST", body: input }),
+      request(`/me/trips/${enc(id)}/cancel-request`, {
+        method: "POST",
+        body: input,
+      }),
   },
   bookings: {
     create: (input) => request("/bookings", { method: "POST", body: input }),
     // Booking lookup by code for the boarding pass; confirm path with the backend lead.
     byCode: (code) => request(`/me/trips/${enc(code)}`),
-    signSlip: (id, input) => request(`/bookings/${enc(id)}/slip`, { method: "POST", body: input }),
+    signSlip: (id, input) =>
+      request(`/bookings/${enc(id)}/slip`, { method: "POST", body: input }),
     review: (id) => request(`/bookings/${enc(id)}/review`),
     pay: (id, input) =>
       request(`/bookings/${enc(id)}/pay`, {
@@ -132,20 +165,39 @@ export const httpApi: TripItApi = {
       form.set("type", input.type);
       form.set("side", input.side);
       form.set("file", input.file);
-      return request(`/bookings/${enc(id)}/documents`, { method: "POST", body: form });
+      return request(`/bookings/${enc(id)}/documents`, {
+        method: "POST",
+        body: form,
+      });
     },
-    roomPick: (id, input) => request(`/bookings/${enc(id)}/room-pick`, { method: "POST", body: input }),
+    roomPick: (id, input) =>
+      request(`/bookings/${enc(id)}/room-pick`, {
+        method: "POST",
+        body: input,
+      }),
   },
   payments: {
     status: (paymentId) => request(`/payments/${enc(paymentId)}/status`),
   },
   sign: {
     get: (token) => request(`/sign/${enc(token)}`),
-    requestCode: (token) => request(`/sign/${enc(token)}/code`, { method: "POST" }),
-    submit: (token, input) => request(`/sign/${enc(token)}`, { method: "POST", body: input }),
+    requestCode: (token) =>
+      request(`/sign/${enc(token)}/code`, { method: "POST" }),
+    submit: (token, input) =>
+      request(`/sign/${enc(token)}`, { method: "POST", body: input }),
+  },
+  quotes: {
+    get: (key) => request(`/quotes/${enc(key)}`, { schema: quoteSchema }),
+    answer: (key, input) =>
+      request(`/quotes/${enc(key)}`, {
+        method: "POST",
+        body: input,
+        schema: quoteSchema,
+      }),
   },
   plan: {
-    estimateRules: () => request("/plan-requests/estimate-rules", { schema: estimateRulesSchema }),
+    estimateRules: () =>
+      request("/plan-requests/estimate-rules", { schema: estimateRulesSchema }),
     // The key makes a double-tap or a retry after a lost response create one request, not two.
     submit: (input, { idempotencyKey }) =>
       request("/plan-requests", {

@@ -5,13 +5,15 @@ import type {
   BookingCode,
   DocumentSide,
   DocumentUpload,
-  EstimateRule,
+  EstimateRules,
   IdType,
   PaySettle,
   PayResponse,
   PaymentOption,
   PaymentStatus,
   PlanRequestInput,
+  Quote,
+  QuoteAnswer,
   RoomMatch,
   SignInInput,
   SignUpInput,
@@ -69,18 +71,28 @@ export interface TripItApi {
   trips: {
     list(params?: { school?: string }): Promise<TripSummary[]>;
     get(slug: string): Promise<Trip>;
-    resolveCode(code: string): Promise<{ slug: string; schoolId: string; schoolName: string }>;
+    resolveCode(
+      code: string,
+    ): Promise<{ slug: string; schoolId: string; schoolName: string }>;
   };
   auth: {
     signUp(input: SignUpInput): Promise<AuthSession>;
     signIn(input: SignInInput): Promise<AuthSession>;
     signOut(): Promise<void>;
     forgotPassword(input: { email: string }): Promise<void>;
-    resetPassword(input: { email: string; code: string; password: string }): Promise<void>;
+    resetPassword(input: {
+      email: string;
+      code: string;
+      password: string;
+    }): Promise<void>;
     /** WEB-42: older phone-only accounts get a one-time WhatsApp code to set a password. */
     requestSetupCode(input: { phone: string }): Promise<void>;
     /** WEB-42: set the first password of a phone-only account with the WhatsApp code. */
-    setupPassword(input: { phone: string; code: string; password: string }): Promise<void>;
+    setupPassword(input: {
+      phone: string;
+      code: string;
+      password: string;
+    }): Promise<void>;
   };
   me: {
     get(): Promise<Account>;
@@ -93,18 +105,34 @@ export interface TripItApi {
     byCode(code: BookingCode): Promise<Booking>;
     signSlip(
       id: string,
-      input: { fullName: string; guardian: { name: string; whatsapp: string } | null },
+      input: {
+        fullName: string;
+        guardian: { name: string; whatsapp: string } | null;
+      },
     ): Promise<Booking>;
     review(id: string): Promise<BookingReview>;
-    pay(id: string, input: { settle: PaySettle; idempotencyKey: string }): Promise<PayResponse>;
+    pay(
+      id: string,
+      input: { settle: PaySettle; idempotencyKey: string },
+    ): Promise<PayResponse>;
     uploadDocument(
       id: string,
-      input: { travellerId: string; type: IdType; side: DocumentSide; file: File | Blob },
+      input: {
+        travellerId: string;
+        type: IdType;
+        side: DocumentSide;
+        file: File | Blob;
+      },
     ): Promise<DocumentUpload>;
-    roomPick(id: string, input: { travellerId: string; friendTravellerId: string }): Promise<RoomMatch>;
+    roomPick(
+      id: string,
+      input: { travellerId: string; friendTravellerId: string },
+    ): Promise<RoomMatch>;
   };
   payments: {
-    status(paymentId: string): Promise<{ status: PaymentStatus; bookingCode: BookingCode | null }>;
+    status(
+      paymentId: string,
+    ): Promise<{ status: PaymentStatus; bookingCode: BookingCode | null }>;
   };
   sign: {
     get(token: string): Promise<SignSession>;
@@ -113,10 +141,18 @@ export interface TripItApi {
     /** POST /sign/:token: the guardian's signature. A second signature is a no-op (WEB-121). */
     submit(token: string, input: SignSubmitInput): Promise<SignSession>;
   };
+  quotes: {
+    /** The key is in the link that TripIt sends to the school (DSH-32). */
+    get(key: string): Promise<Quote>;
+    answer(key: string, input: QuoteAnswer): Promise<Quote>;
+  };
   plan: {
-    /** Confirm the final path with the backend lead (rules live in Dashboard → Settings). */
-    estimateRules(): Promise<EstimateRule[]>;
+    /** What the live price is worked out from (Dashboard → Settings → Estimate rules). */
+    estimateRules(): Promise<EstimateRules>;
     /** POST /plan-requests with a client-made `Idempotency-Key` (UUID), so one draft makes one request. */
-    submit(input: PlanRequestInput, options: { idempotencyKey: string }): Promise<{ requestId: string }>;
+    submit(
+      input: PlanRequestInput,
+      options: { idempotencyKey: string },
+    ): Promise<{ requestId: string }>;
   };
 }

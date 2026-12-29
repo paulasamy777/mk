@@ -93,5 +93,6 @@ export const usePlanStore = create<PlanState>((set) => ({
       return { step, furthest: Math.max(s.furthest, step) as PlanStep };
     }),
   back: () => set((s) => ({ step: Math.max(1, s.step - 1) as PlanStep })),
-  reset: () => set({ step: 1, furthest: 1, draft: initialPlanDraft, submitKey: null }),
+  reset: () =>
+    set({ step: 1, furthest: 1, draft: initialPlanDraft, submitKey: null }),
 }));

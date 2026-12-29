@@ -6,10 +6,16 @@ import { BudgetStep } from "./BudgetStep";
 import { DetailsStep } from "./DetailsStep";
 import { EstimateBar, EstimatePanel } from "./EstimatePanel";
 import { GroupStep } from "./GroupStep";
-import { PLAN_STEPS, stepSummary, type MonthOption } from "./plan";
+import {
+  allDestinations,
+  PLAN_STEPS,
+  stepSummary,
+  type MonthOption,
+} from "./plan";
 import { usePlanStore, type PlanStep } from "./planStore";
 import { SchoolStep } from "./SchoolStep";
 import { StepCard, type StepStatus } from "./StepCard";
+import { useEstimateRules } from "./useEstimate";
 import { WhereWhenStep } from "./WhereWhenStep";
 
 interface PlanTripProps {
@@ -20,7 +26,9 @@ interface PlanTripProps {
 /**
  * Plan a Trip (WEB-100..105): five steps as an accordion with a live estimate beside it.
  */
-export function PlanTrip({ destinations, months }: PlanTripProps) {
+export function PlanTrip({ destinations: onTheSite, months }: PlanTripProps) {
+  const estimates = useEstimateRules();
+  const destinations = allDestinations(onTheSite, estimates.data?.rules ?? []);
   const step = usePlanStore((s) => s.step);
   const furthest = usePlanStore((s) => s.furthest);
   const draft = usePlanStore((s) => s.draft);
