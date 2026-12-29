@@ -7,6 +7,8 @@ import { Button } from "./Button";
 
 interface ErrorStateProps {
   title?: string;
+  /** This message is the whole page, so its title is the main heading. */
+  wholePage?: boolean;
   /** Any thrown value. Shows the API's user message, never a raw code (SRS 7.3). */
   error?: unknown;
   message?: string;
@@ -16,12 +18,14 @@ interface ErrorStateProps {
 
 export function ErrorState({
   title = "Something went wrong",
+  wholePage = false,
   error,
   message,
   onRetry,
   className,
 }: ErrorStateProps) {
   const text = message ?? (error !== undefined ? getErrorMessage(error) : "Please try again.");
+  const Heading = wholePage ? "h1" : "h3";
   return (
     <div
       role="alert"
@@ -31,7 +35,7 @@ export function ErrorState({
       )}
     >
       <AlertCircle aria-hidden="true" className="size-8 text-error" />
-      <h3 className="text-xl">{title}</h3>
+      <Heading className="text-xl">{title}</Heading>
       <p className="max-w-md text-muted">{text}</p>
       {onRetry ? (
         <Button variant="outline" size="sm" onClick={onRetry} className="mt-2">
