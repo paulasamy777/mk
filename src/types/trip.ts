@@ -99,6 +99,23 @@ export interface TripUpdate {
   body: string;
 }
 
+/** WEB-75: the private album. `url` works for a few minutes only. */
+export interface AlbumPhoto {
+  id: string;
+  url: string;
+  alt: string;
+  /** false when someone in the photo has no photo consent. The API sends a blurred copy then (OFF-05). */
+  consent: boolean;
+}
+
+/** GET /me/trips/:id/moments: what happens on the trip, for the families on it. */
+export interface TripMoments {
+  updates: TripUpdate[];
+  photos: AlbumPhoto[];
+  /** Other families may see this traveller in the photos. */
+  photoConsent: boolean;
+}
+
 export interface TripSeats {
   /** True only when no seats remain. Never true while seats remain (WEB-36). */
   soldOut: boolean;

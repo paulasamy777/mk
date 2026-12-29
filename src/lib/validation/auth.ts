@@ -33,4 +33,10 @@ export const newPasswordWithCodeSchema = z.object({
   password: passwordSchema,
 });
 
+/** WEB-43 */
+export const changePasswordSchema = z.object({
+  current: z.string().min(1, "Enter your current password."),
+  password: passwordSchema,
+});
+
 export type RecoveryIdentifier = z.output<typeof recoveryIdentifierSchema>;

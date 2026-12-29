@@ -1,4 +1,9 @@
-import type { AuthSession, Booking, DocumentUpload } from "@/types";
+import type {
+  AuthSession,
+  Booking,
+  DocumentUpload,
+  TripMoments,
+} from "@/types";
 import { ApiError } from "../errors";
 import type { SignSession, TripItApi } from "../types";
 import {
@@ -116,6 +121,25 @@ function session(): AuthSession {
   return { token: "mock-token", account: mockAccount };
 }
 
+const photoConsents = new Set<string>();
+
+/** WEB-75: one photo everyone may see and one that is blurred by the API. */
+function momentsOf(booking: Booking): TripMoments {
+  const trip = mockTrips.find((t) => t.slug === booking.tripSlug);
+  const isGoing = booking.status === "confirmed";
+  return {
+    updates: isGoing ? (trip?.updates ?? []) : [],
+    photos:
+      isGoing && trip
+        ? [
+            { id: "photo-1", url: "/images/home/gallery-1.jpg", consent: true },
+            { id: "photo-2", url: "/images/home/film-1.jpg", consent: false },
+          ].map((photo) => ({ ...photo, alt: `Photo from ${trip.name}` }))
+        : [],
+    photoConsent: photoConsents.has(booking.id),
+  };
+}
+
 export const mockApi: TripItApi = {
   site: {
     get: () => delay(mockSite),
@@ -203,6 +227,38 @@ export const mockApi: TripItApi = {
       return booking ? delay(booking) : notFound();
     },
     cancelRequest: (id) => (findBooking(id) ? delay(undefined) : notFound()),
+    moments: (id) => {
+      const booking = findBooking(id);
+      return booking ? delay(momentsOf(booking)) : notFound();
+    },
+    setPhotoConsent: (id, consent) => {
+      const booking = findBooking(id);
+      if (!booking) return notFound();
+      if (consent) photoConsents.add(booking.id);
+      else photoConsents.delete(booking.id);
+      return delay(momentsOf(booking));
+    },
+    save: (input) =>
+      delay({
+        ...mockAccount,
+        ...input,
+        emailConfirmed:
+          mockAccount.emailConfirmed &&
+          (input.email ?? mockAccount.email) === mockAccount.email,
+      }),
+    changePassword: ({ current }) =>
+      current === "wrongpass"
+        ? fail(422, "wrong_password", "Your current password is not right.", {
+            current: "Check this password.",
+          })
+        : delay(undefined),
+    requestEmailCode: () => delay(undefined),
+    confirmEmail: (code) =>
+      code === "000000"
+        ? fail(422, "invalid_code", "That code is not right.", {
+            code: "Check this code.",
+          })
+        : delay({ ...mockAccount, emailConfirmed: true }),
   },
 
   bookings: {

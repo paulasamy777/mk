@@ -13,7 +13,7 @@ import {
 } from "./schemas";
 import type { TripItApi } from "./types";
 
-type Method = "GET" | "POST" | "PATCH" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 interface RequestOptions {
   method?: Method;
@@ -145,6 +145,18 @@ export const httpApi: TripItApi = {
         method: "POST",
         body: input,
       }),
+    moments: (id) => request(`/me/trips/${enc(id)}/moments`),
+    setPhotoConsent: (id, consent) =>
+      request(`/me/trips/${enc(id)}/photo-consent`, {
+        method: "PUT",
+        body: { consent },
+      }),
+    save: (input) => request("/me", { method: "PATCH", body: input }),
+    changePassword: (input) =>
+      request("/me/password", { method: "POST", body: input }),
+    requestEmailCode: () => request("/me/email/code", { method: "POST" }),
+    confirmEmail: (code) =>
+      request("/me/email/confirm", { method: "POST", body: { code } }),
   },
   bookings: {
     create: (input) => request("/bookings", { method: "POST", body: input }),

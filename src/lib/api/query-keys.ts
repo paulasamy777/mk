@@ -14,6 +14,7 @@ export const queryKeys = {
     account: ["me", "account"] as const,
     trips: ["me", "trips"] as const,
     trip: (id: string) => ["me", "trips", id] as const,
+    moments: (id: string) => ["me", "moments", id] as const,
   },
   bookings: {
     byCode: (code: string) => ["bookings", "code", code] as const,
