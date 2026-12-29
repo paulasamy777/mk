@@ -10,7 +10,7 @@ import { ChoiceGroup } from "../forms/ChoiceGroup";
 import { FormAlert } from "../forms/FormAlert";
 import { zodFieldErrors, type FieldErrors } from "../forms/fieldErrors";
 import { ContinueButton } from "./ContinueButton";
-import { enabledOptions, unitLabel } from "./pricing";
+import { enabledOptions, fullDiscount, unitLabel } from "./pricing";
 
 const FOOD = ["None", "Vegetarian", "No pork"] as const;
 const OTHER = "other";
@@ -32,6 +32,8 @@ interface StepHealthProps {
   pending: boolean;
   serverErrors: FieldErrors;
   serverMessage: string | null;
+  /** Keeps the booking summary in step with the add-ons and the payment option. */
+  onChoice: (choice: Pick<StepHealthValues, "addonIds" | "paymentOption" | "planId">) => void;
   onSubmit: (values: StepHealthValues) => void;
 }
 
@@ -47,6 +49,7 @@ export function StepHealth({
   pending,
   serverErrors,
   serverMessage,
+  onChoice,
   onSubmit,
 }: StepHealthProps) {
   const [medical, setMedical] = useState<YesNo>(initial.health.medical === "None" ? "no" : "yes");
@@ -71,6 +74,14 @@ export function StepHealth({
   );
   const [planId, setPlanId] = useState<string | null>(initial.planId ?? trip.plans[0]?.id ?? null);
   const [errors, setErrors] = useState<FieldErrors>(serverErrors);
+
+  function choose(change: Partial<Pick<StepHealthValues, "addonIds" | "paymentOption" | "planId">>) {
+    const choice = { addonIds, paymentOption, planId, ...change };
+    setAddonIds(choice.addonIds);
+    setPaymentOption(choice.paymentOption);
+    setPlanId(choice.planId);
+    onChoice(choice);
+  }
 
   /** Clears one field's error as soon as the family changes it. */
   function clear(key: string) {
@@ -111,6 +122,7 @@ export function StepHealth({
   }
 
   const unit = unitLabel(trip);
+  const saving = fullDiscount(trip, false);
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-7">
@@ -244,7 +256,7 @@ export function StepHealth({
               aside={`+ ${formatEgpFromPiastres(addon.price)}`}
               checked={addonIds.includes(addon.id)}
               onChange={(checked) =>
-                setAddonIds((ids) => (checked ? [...ids, addon.id] : ids.filter((id) => id !== addon.id)))
+                choose({ addonIds: checked ? [...addonIds, addon.id] : addonIds.filter((id) => id !== addon.id) })
               }
             />
           ))}
@@ -262,7 +274,7 @@ export function StepHealth({
                 ? {
                     value: option,
                     label: "Pay in full",
-                    description: `${formatEgpFromPiastres(trip.price)} ${unit}`,
+                    description: `${formatEgpFromPiastres(trip.price - saving)} ${unit}${saving > 0 ? `, you save ${formatEgpFromPiastres(saving)}` : ""}`,
                   }
                 : {
                     value: option,
@@ -271,7 +283,7 @@ export function StepHealth({
                   },
             )}
             value={paymentOption}
-            onChange={setPaymentOption}
+            onChange={(next) => choose({ paymentOption: next })}
           />
           {paymentOption === "deposit" && trip.plans.length > 1 ? (
             <ChoiceGroup
@@ -284,7 +296,7 @@ export function StepHealth({
                 description: `${formatEgpFromPiastres(plan.deposit)} deposit ${unit}`,
               }))}
               value={planId}
-              onChange={setPlanId}
+              onChange={(next) => choose({ planId: next })}
             />
           ) : null}
           <p className="text-xs text-muted">{FEES_INCLUDED_LABEL}</p>
