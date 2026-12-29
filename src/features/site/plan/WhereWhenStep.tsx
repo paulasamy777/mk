@@ -9,7 +9,13 @@ import { cn } from "@/lib/cn";
 import type { Destination } from "@/types";
 import { SOMEWHERE_ELSE } from "@/types";
 import { ChoicePills } from "./fields";
-import { DURATION_OPTIONS, validate, whereWhenStepSchema, type FieldErrors, type MonthOption } from "./plan";
+import {
+  DURATION_OPTIONS,
+  validate,
+  whereWhenStepSchema,
+  type FieldErrors,
+  type MonthOption,
+} from "./plan";
 import { usePlanStore } from "./planStore";
 import { StepActions } from "./StepCard";
 
@@ -17,7 +23,13 @@ import { StepActions } from "./StepCard";
  * Step 2: destination, month and length (25-Plan-a-Trip-Where-and-When.jpg).
  * "Somewhere else" opens a free-text place and its estimate reads "Priced on request" (WEB-102).
  */
-export function WhereWhenStep({ destinations, months }: { destinations: Destination[]; months: MonthOption[] }) {
+export function WhereWhenStep({
+  destinations,
+  months,
+}: {
+  destinations: Destination[];
+  months: MonthOption[];
+}) {
   const draft = usePlanStore((s) => s.draft);
   const update = usePlanStore((s) => s.update);
   const next = usePlanStore((s) => s.next);
@@ -38,7 +50,12 @@ export function WhereWhenStep({ destinations, months }: { destinations: Destinat
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-8">
-      <fieldset className="min-w-0" aria-describedby={errors.destinationId ? "destination-error" : undefined}>
+      <fieldset
+        className="min-w-0"
+        aria-describedby={
+          errors.destinationId ? "destination-error" : undefined
+        }
+      >
         <legend className="text-lg font-semibold">Destination</legend>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {tiles.map((tile) => {
@@ -48,7 +65,9 @@ export function WhereWhenStep({ destinations, months }: { destinations: Destinat
                 key={tile.id}
                 className={cn(
                   "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border-2 bg-surface-2 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-yellow",
-                  checked ? "border-yellow" : "border-transparent hover:border-line",
+                  checked
+                    ? "border-yellow"
+                    : "border-transparent hover:border-line",
                 )}
               >
                 <input
@@ -57,7 +76,9 @@ export function WhereWhenStep({ destinations, months }: { destinations: Destinat
                   className="sr-only"
                   checked={checked}
                   // Extras belong to a destination, so a new destination starts with none picked.
-                  onChange={() => update({ destinationId: tile.id, extraIds: [] })}
+                  onChange={() =>
+                    update({ destinationId: tile.id, extraIds: [] })
+                  }
                 />
                 <span className="relative block aspect-[3/2] bg-surface-1">
                   {tile.image?.src ? (
@@ -70,11 +91,16 @@ export function WhereWhenStep({ destinations, months }: { destinations: Destinat
                       className="object-cover"
                     />
                   ) : (
-                    <Compass aria-hidden="true" className="absolute inset-0 m-auto size-8 text-muted" />
+                    <Compass
+                      aria-hidden="true"
+                      className="absolute inset-0 m-auto size-8 text-muted"
+                    />
                   )}
                 </span>
                 <span className="flex min-h-14 items-center justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 text-sm font-semibold xs:text-base">{tile.name}</span>
+                  <span className="min-w-0 text-sm font-semibold xs:text-base">
+                    {tile.name}
+                  </span>
                   {checked ? (
                     <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-yellow text-on-yellow">
                       <Check aria-hidden="true" className="size-4" />

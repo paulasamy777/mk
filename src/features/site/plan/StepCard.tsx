@@ -40,7 +40,9 @@ export function StepCard({
       aria-labelledby={`plan-step-${number}`}
       className={cn(
         "min-w-0 rounded-card border border-line",
-        status === "current" ? "bg-surface-1 p-4 sm:p-7" : "bg-ink px-4 py-4 sm:px-7",
+        status === "current"
+          ? "bg-surface-1 p-4 sm:p-7"
+          : "bg-ink px-4 py-4 sm:px-7",
       )}
     >
       <div className="flex items-center gap-3">
@@ -67,7 +69,9 @@ export function StepCard({
             <span className="sr-only">Step {number} of 5: </span>
             {title}
           </h2>
-          {status === "done" && summary ? <p className="truncate text-sm text-muted">{summary}</p> : null}
+          {status === "done" && summary ? (
+            <p className="truncate text-sm text-muted">{summary}</p>
+          ) : null}
         </div>
         {status === "done" && onEdit ? (
           <button

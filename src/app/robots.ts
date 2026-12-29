@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
         "/my",
         "/account",
         "/sign/",
+        "/quotes/",
         "/plan-a-trip/sent",
         "/api/",
       ],

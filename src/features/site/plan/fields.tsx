@@ -22,7 +22,10 @@ export function ChoicePills<T extends string | number>({
 }) {
   const errorId = useId();
   return (
-    <fieldset className="min-w-0" aria-describedby={error ? errorId : undefined}>
+    <fieldset
+      className="min-w-0"
+      aria-describedby={error ? errorId : undefined}
+    >
       <legend className="text-lg font-semibold">{legend}</legend>
       <div className="mt-3 flex flex-wrap gap-2">
         {options.map((option) => {
@@ -32,7 +35,9 @@ export function ChoicePills<T extends string | number>({
               key={String(option.value)}
               className={cn(
                 "inline-flex h-12 cursor-pointer items-center gap-3 rounded-full border ps-4 pe-5 text-base transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-yellow",
-                checked ? "border-yellow bg-yellow/10" : "border-line bg-surface-2 hover:border-muted",
+                checked
+                  ? "border-yellow bg-yellow/10"
+                  : "border-line bg-surface-2 hover:border-muted",
               )}
             >
               <input
@@ -49,7 +54,9 @@ export function ChoicePills<T extends string | number>({
                   checked ? "border-yellow" : "border-muted",
                 )}
               >
-                {checked ? <span className="size-2.5 rounded-full bg-yellow" /> : null}
+                {checked ? (
+                  <span className="size-2.5 rounded-full bg-yellow" />
+                ) : null}
               </span>
               {option.label}
             </label>
@@ -100,7 +107,9 @@ export function NumberStepper({
           <button
             type="button"
             className={roundButton}
-            onClick={() => onChange(clamp(Number.isFinite(value) ? value - 1 : min))}
+            onClick={() =>
+              onChange(clamp(Number.isFinite(value) ? value - 1 : min))
+            }
             disabled={value <= min}
             aria-label={`Fewer ${label.toLowerCase()}`}
           >
@@ -116,7 +125,9 @@ export function NumberStepper({
             onChange={(e) => {
               // Keep what was typed (even 600 or 2.5) so the step's validation can explain the limit,
               // instead of silently changing the number. An empty box becomes NaN, shown as empty.
-              onChange(e.target.value === "" ? Number.NaN : Number(e.target.value));
+              onChange(
+                e.target.value === "" ? Number.NaN : Number(e.target.value),
+              );
             }}
             aria-invalid={error ? true : undefined}
             className="h-11 w-20 rounded-full border border-transparent bg-ink text-center text-base font-semibold text-text focus:border-yellow focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -124,7 +135,9 @@ export function NumberStepper({
           <button
             type="button"
             className={roundButton}
-            onClick={() => onChange(clamp(Number.isFinite(value) ? value + 1 : min))}
+            onClick={() =>
+              onChange(clamp(Number.isFinite(value) ? value + 1 : min))
+            }
             disabled={value >= max}
             aria-label={`More ${label.toLowerCase()}`}
           >

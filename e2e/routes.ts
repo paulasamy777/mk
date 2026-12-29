@@ -25,5 +25,6 @@ export const PRIVATE_ROUTES = [
   "/pay/success",
   "/my",
   "/sign/demo-token",
+  "/quotes/demo-quote",
   "/plan-a-trip/sent",
 ] as const;
