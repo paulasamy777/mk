@@ -227,6 +227,15 @@ export const mockApi: TripItApi = {
       return booking ? delay(booking) : notFound();
     },
     cancelRequest: (id) => (findBooking(id) ? delay(undefined) : notFound()),
+    receipt: (id) => {
+      const booking = findBooking(id);
+      return booking
+        ? delay({
+            url: "/images/home/gallery-1.jpg",
+            fileName: `tripit-receipt-${booking.code}.pdf`,
+          })
+        : notFound();
+    },
     moments: (id) => {
       const booking = findBooking(id);
       return booking ? delay(momentsOf(booking)) : notFound();

@@ -145,6 +145,7 @@ export const httpApi: TripItApi = {
         method: "POST",
         body: input,
       }),
+    receipt: (id) => request(`/me/trips/${enc(id)}/receipt`),
     moments: (id) => request(`/me/trips/${enc(id)}/moments`),
     setPhotoConsent: (id, consent) =>
       request(`/me/trips/${enc(id)}/photo-consent`, {
