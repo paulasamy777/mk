@@ -1,4 +1,5 @@
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { CACHE_TAG_PATTERN } from "@/features/site/seo/cache-tags";
 import { verifyRevalidateSignature } from "@/features/site/seo/revalidate-signature";
@@ -15,7 +16,8 @@ import { getServerEnv } from "@/lib/env.server";
  *
  * The timestamp is part of what is signed and must be within 5 minutes, so a captured
  * call cannot be replayed later. Tags are marked stale with the "max" profile: the next
- * visitor gets the cached page while a fresh one is built in the background.
+ * visitor gets the cached page while a fresh one is built in the background. This call opens the
+ * changed pages itself, so that visitor is not a family who would see an old number of seats.
  */
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -46,6 +48,12 @@ async function readBodyWithLimit(request: Request, limit: number): Promise<strin
     chunks.push(value);
   }
   return Buffer.concat(chunks).toString("utf8");
+}
+
+/** A page that does not open now is refreshed by its next visitor. */
+async function openPages(origin: string, tags: string[]) {
+  const paths = tags.map((tag) => (tag === "site" ? "/" : tag === "trips" ? "/trips" : `/trips/${tag.slice("trip:".length)}`));
+  await Promise.allSettled(paths.map((path) => fetch(new URL(path, origin), { cache: "no-store", signal: AbortSignal.timeout(15_000) })));
 }
 
 export async function POST(request: Request) {
@@ -83,6 +91,8 @@ export async function POST(request: Request) {
 
   const tags = [...new Set(parsed.data.tags)];
   for (const tag of tags) revalidateTag(tag, "max");
+
+  after(() => openPages(new URL(request.url).origin, tags));
 
   return Response.json({ revalidated: tags });
 }
